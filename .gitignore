@@ -8,3 +8,7 @@
 
 # Dependencies & build
 node_modules/
+
+# Editor
+.vscode/
+.idea/
