@@ -3,6 +3,10 @@
 API cho bản demo Together, theo `../docs` (dữ liệu: `docs/02`, API: `docs/03`).
 Stack: Go 1.26, PostgreSQL 17, chạy toàn bộ bằng Docker Compose. Không cần cài Go trên máy.
 
+## Cần cài
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (có sẵn Docker Compose). Không cần cài Go hay PostgreSQL.
+
 ## Chạy
 
 ```bash
@@ -29,7 +33,7 @@ Tài khoản mẫu: `an`, `binh`, `chi`, `demo` và 6 chủ buổi lấy từ mo
 
 ## Mobile gọi API thật
 
-Trong `mobile/.env`:
+Trong `mobile/.env` (copy từ `mobile/.env.example`), xem thêm [mobile/README.md](../mobile/README.md):
 
 ```
 EXPO_PUBLIC_API_URL=http://<IP-LAN-của-máy-tính>:3000/api
@@ -60,7 +64,7 @@ Trên điện thoại thật, `localhost` là chính điện thoại, nên phả
 
 🔒 = gửi `Authorization: Bearer <token>`. Lỗi luôn có dạng `{ "error": { "code", "message" } }`.
 
-Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md).
+Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md), [trang hồ sơ](docs/api-calls-ho-so.md).
 
 ## Ảnh plan
 
