@@ -1,0 +1,74 @@
+---
+name: liquid-glass-rule
+description: Ưu tiên ngôn ngữ thiết kế Liquid Glass và thành phần native của iOS khi dựng giao diện. Đọc và tuân theo trước khi tạo mới hoặc sửa bất kỳ màn hình, component, thanh điều hướng nào.
+---
+
+# Liquid Glass — ưu tiên giao diện native của iOS
+
+**Đọc file này trước khi làm bất kỳ giao diện nào.** Nó đứng trên nền ngôn ngữ "Cinematic Night" (nền tối; màu, chữ, khoảng cách đều lấy từ token trong `src/constants/theme.ts`). Khi hai bên khác nhau ở cách vẽ thanh điều hướng, nút nổi, sheet: **file này thắng**. Màu, chữ, khoảng cách vẫn theo Cinematic Night.
+
+## 1. Nguyên tắc
+
+1. **Native trước, tự vẽ sau.** Nếu hệ điều hành đã có thành phần đó (tab bar, header, sheet, menu, switch, picker), dùng bản native. iOS 26 tự cho nó hiệu ứng Liquid Glass; Android tự dùng Material. Chỉ tự vẽ khi native không làm được điều sản phẩm cần, và ghi lý do bằng comment.
+2. **Glass chỉ cho lớp nổi.** Liquid Glass dành cho thứ nằm *trên* nội dung: thanh tab, header, nút tròn nổi, pill/badge đè lên ảnh, thanh công cụ, sheet. Không dùng glass cho nội dung chính (card, row danh sách, ô nhập, đoạn văn).
+3. **Luôn có đường lui.** Liquid Glass chỉ có trên iOS 26+. Mọi chỗ dùng glass phải có fallback chạy đúng trên iOS cũ và Android (xem mục 3).
+4. **Không chồng glass lên glass.** Một lớp glass không nằm trong một lớp glass khác. Nhiều phần tử glass gần nhau thì gom vào `GlassContainer`.
+5. **Giữ một điểm nhấn.** Glass không thay CTA lime `accent`. Nút hành động chính của màn hình vẫn là nút lime đặc.
+
+## 2. Thành phần dùng cho từng việc
+
+| Việc | Dùng | Ghi chú |
+|---|---|---|
+| Thanh tab | `NativeTabs` từ `expo-router/native-tabs` | Đã áp dụng ở `src/app/(tabs)/_layout.tsx`. Không tự vẽ tab bar. Icon: `sf` cho iOS, `md` cho Android |
+| Header màn hình con | `Stack` header native của expo-router (`headerTransparent`, `headerLargeTitle`, `headerBlurEffect` khi cần) | Không tự vẽ thanh header bằng `View` |
+| Sheet / hộp thoại | `Stack.Screen` với `presentation: 'formSheet'` hoặc `'modal'` | Không tự làm bottom sheet nếu native đủ dùng |
+| Nút tròn nổi, pill trên ảnh, thanh công cụ nổi | `GlassSurface` (`src/components/GlassSurface.tsx`) | Đã bọc sẵn `GlassView` + kiểm tra `isLiquidGlassAvailable()` + fallback. Dùng lại, đừng viết lại |
+| Nhiều phần tử glass đứng cạnh nhau | `GlassContainer` từ `expo-glass-effect` | Để các khối glass hoà vào nhau như iOS |
+
+Cả `expo-router` và `expo-glass-effect` đã có sẵn trong `package.json` và chạy được trên Expo Go. Trước khi dùng API nào, đọc type trong `node_modules` hoặc docs đúng phiên bản SDK (xem `AGENTS.md`), vì API Expo đổi theo từng SDK.
+
+## 3. Mẫu code có fallback
+
+```tsx
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+
+// iOS 26+: Liquid Glass thật. iOS cũ / Android: glass phẳng của Cinematic Night (trắng 12% + viền 16%).
+const canUseLiquidGlass = isLiquidGlassAvailable();
+
+export function FloatingCircle({ children }: { children: React.ReactNode }) {
+  if (canUseLiquidGlass) {
+    return (
+      <GlassView glassEffectStyle="regular" isInteractive style={styles.circle}>
+        {children}
+      </GlassView>
+    );
+  }
+  return <View style={[styles.circle, styles.fallback]}>{children}</View>;
+}
+
+const styles = StyleSheet.create({
+  circle: { width: 34, height: 34, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  fallback: { backgroundColor: Colors.glass, borderWidth: 1, borderColor: Colors.borderStrong },
+});
+```
+
+- Fallback dùng đúng token `Colors.glass` + `Colors.borderStrong`, không blur (blur trên list đang cuộn làm rớt frame trên Android tầm trung).
+- `GlassView` không cần thêm màu nền hay viền: để hệ thống tự vẽ. Chỉ dùng `tintColor` khi thật sự cần nhấn màu.
+- Người dùng bật "Giảm độ trong suốt" (Reduce Transparency) thì iOS tự xử lý; không cần tự kiểm tra trừ khi có lý do.
+
+## 4. Không được làm
+
+- Tự vẽ tab bar, header, sheet khi bản native làm được.
+- Giả Liquid Glass bằng `expo-blur` + gradient trên iOS 26: dùng `GlassView` thật.
+- Dùng `GlassView` mà không có fallback cho iOS cũ / Android.
+- Đặt glass lên nội dung chính (card, row, form) hoặc lồng glass trong glass.
+- Đặt chữ trực tiếp lên ảnh mà không có scrim, kể cả khi nút trên ảnh đã là glass.
+
+## 5. Checklist trước khi xong một màn hình
+
+- [ ] Đã đọc file này và token trong `src/constants/theme.ts`
+- [ ] Tab, header, sheet dùng bản native
+- [ ] Mọi lớp nổi dùng `GlassView` khi `isLiquidGlassAvailable()`, có fallback glass phẳng
+- [ ] Không có glass trên nội dung chính, không glass lồng glass
+- [ ] Vẫn đúng một nút `accent` trên màn hình
+- [ ] `npx tsc --noEmit` và `npx expo lint` sạch

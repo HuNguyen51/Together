@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Secrets / env (giữ lại *.env.example)
+.env
+.env.*
+!.env.example
+
+# Dependencies & build
+node_modules/

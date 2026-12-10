@@ -1,0 +1,60 @@
+# Ba service chạy theo thứ tự: db (healthy) → db-init (chạy xong các file SQL, chép ảnh mẫu) → api.
+# Biến lấy từ file .env cạnh file này (xem .env.example); thiếu thì dùng giá trị mặc định bên dưới.
+name: together
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-together}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-together}
+      POSTGRES_DB: ${POSTGRES_DB:-together}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Chạy lần lượt db/schema/*.sql rồi db/seed/*.sql, xong thì thoát.
+  # Mọi file chạy lại được nhiều lần, nên service này chạy mỗi lần `docker compose up`.
+  db-init:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-together}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-together}
+      PGDATABASE: ${POSTGRES_DB:-together}
+    volumes:
+      - ./db:/db:ro
+      - uploads:/uploads      # để chép ảnh mẫu (db/seed/images) vào kho ảnh
+    entrypoint: ["sh", "/db/run.sh"]
+    restart: "no"
+
+  api:
+    build: .
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://${POSTGRES_USER:-together}:${POSTGRES_PASSWORD:-together}@db:5432/${POSTGRES_DB:-together}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      UPLOAD_DIR: /data/uploads
+      # Rỗng = URL ảnh theo đúng host app dùng để gọi API (IP LAN hoặc localhost). Xem .env.example.
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    volumes:
+      - uploads:/data/uploads # ảnh plan, giữ lại khi build lại container
+    ports:
+      - "${API_PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:

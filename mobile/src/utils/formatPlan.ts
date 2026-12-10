@@ -1,0 +1,62 @@
+import { Strings } from '@/constants/strings';
+import type { Plan } from '@/types/plan';
+
+const TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** Ngày theo giờ Việt Nam, dạng "2026-12-08", để so sánh hai mốc có cùng ngày không. */
+function vietnamDate(date: Date): string {
+  return date.toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
+}
+
+function vietnamHour(date: Date): number {
+  return Number(date.toLocaleString('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hour12: false }));
+}
+
+function dayPart(hour: number): string {
+  const parts = Strings.time.dayParts;
+  if (hour >= 5 && hour <= 10) return parts.morning;
+  if (hour >= 11 && hour <= 12) return parts.noon;
+  if (hour >= 13 && hour <= 17) return parts.afternoon;
+  if (hour >= 18 && hour <= 21) return parts.evening;
+  return parts.night;
+}
+
+/** Giờ hẹn theo cách người Việt nói: "20:00 tối nay", "09:30 sáng mai", "18:00 thứ Bảy". */
+export function formatPlanTime(startAt: string | null, now: Date = new Date()): string {
+  if (startAt === null) return Strings.plans.noTime;
+
+  const date = new Date(startAt);
+  const time = date.toLocaleTimeString('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+  const part = dayPart(vietnamHour(date));
+
+  // Số ngày lệch nhau tính theo lịch Việt Nam, không theo khoảng 24 giờ.
+  const dayDiff = Math.round(
+    (Date.parse(vietnamDate(date)) - Date.parse(vietnamDate(now))) / 86_400_000,
+  );
+  if (dayDiff === 0) return `${time} ${part} ${Strings.time.today}`;
+  if (dayDiff === 1) return `${time} ${part} ${Strings.time.tomorrow}`;
+
+  const weekday = new Date(vietnamDate(date)).getUTCDay();
+  return `${time} ${Strings.time.weekdays[weekday]}`;
+}
+
+/** "2 chỗ" hoặc "Đã đủ". */
+export function formatSlots(plan: Plan): string {
+  if (plan.status === 'FULL') return Strings.plans.slotsFull;
+  return Strings.plans.slotsLeft(Math.max(0, plan.capacity - plan.memberCount));
+}
+
+/** "T7, 12/12/2026" theo giờ của máy (khớp với hộp thoại chọn ngày), dùng cho ô chọn ngày. */
+export function formatDateLabel(date: Date): string {
+  return date.toLocaleDateString('vi-VN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+/** "20:00" theo giờ của máy, dùng cho ô chọn giờ. */
+export function formatTimeLabel(date: Date): string {
+  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
