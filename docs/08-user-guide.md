@@ -37,6 +37,12 @@ Thẻ không còn nút chat tròn riêng.
 - Kéo danh sách xuống để tải lại.
 - Ô tìm từ khoá hiện mới đặt chỗ, chưa lọc.
 
+## 1b. Chi tiết buổi (M-04)
+
+- Ảnh bìa tràn viền ở đầu trang (ảnh có thể bị cắt bớt cho vừa khung), chân ảnh tan dần vào nền. Buổi có nhiều ảnh: vuốt trái/phải, chấm bên dưới tiêu đề cho biết đang ở ảnh nào.
+- **Chạm vào ảnh** để mở trình xem toàn màn hình: ảnh hiện **trọn tỉ lệ gốc** trên nền đen, vuốt trái/phải giữa các ảnh, góc phải có bộ đếm (vd. 2/5), nút ✕ góc trái để đóng.
+- Trang này không dùng phông nền của người dùng (ảnh là chính); chỉ nút chính mang màu nhấn của phông.
+
 ## 2. Hồ sơ (M-09)
 
 - Trang hiện tên, @username, ảnh đại diện, 3 thẻ số liệu (Đã tạo · Đã đi · Đang chờ), hàng **Phông nền** và bảng **Ảnh** (chưa có ảnh).

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { FlatList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import type { PlanImage } from '@/types/plan';
 
@@ -9,13 +9,17 @@ type Props = {
   height: number;
   /** Báo vị trí ảnh đang xem (bắt đầu từ 0), để màn hình hiện "2/5". */
   onIndexChange?: (index: number) => void;
+  /** Chạm vào một ảnh (vd. mở trình xem toàn màn). */
+  onPressImage?: (index: number) => void;
+  /** Nhãn đọc màn hình cho thao tác chạm ảnh. */
+  pressLabel?: string;
 };
 
 /**
  * Băng ảnh vuốt trái/phải, mỗi trang rộng đúng màn hình (M-04, F-16).
  * Ảnh load thẳng từ URL mà API trả; expo-image tự cache trên máy.
  */
-export function PhotoCarousel({ images, height, onIndexChange }: Props) {
+export function PhotoCarousel({ images, height, onIndexChange, onPressImage, pressLabel }: Props) {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
 
@@ -38,15 +42,21 @@ export function PhotoCarousel({ images, height, onIndexChange }: Props) {
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item }) => (
-          <Image
-            source={{ uri: item.url }}
-            style={{ width, height }}
-            contentFit="cover"
-            transition={200}
-            cachePolicy="memory-disk"
-            accessibilityIgnoresInvertColors
-          />
+        renderItem={({ item, index: itemIndex }) => (
+          <Pressable
+            disabled={onPressImage === undefined}
+            onPress={() => onPressImage?.(itemIndex)}
+            accessibilityRole={onPressImage ? 'imagebutton' : undefined}
+            accessibilityLabel={pressLabel}>
+            <Image
+              source={{ uri: item.url }}
+              style={{ width, height }}
+              contentFit="cover"
+              transition={200}
+              cachePolicy="memory-disk"
+              accessibilityIgnoresInvertColors
+            />
+          </Pressable>
         )}
       />
     </View>

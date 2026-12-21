@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { GlassSurface } from '@/components/GlassSurface';
 import { PageDots, PhotoCarousel } from '@/components/PhotoCarousel';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
@@ -26,6 +27,18 @@ import { canManagePlan, formatPlanTime, formatSlots, isPlanPast } from '@/utils/
 const COVER_HEIGHT = 300;
 /** Có ảnh thì cho bìa cao hơn để ảnh đáng xem. */
 const PHOTO_COVER_HEIGHT = 400;
+
+// Scrim bìa ảnh: trong suốt ở trên, tối dần cho chữ, kết thúc đúng màu nền trang để chân ảnh tan vào nền
+// (không lộ vạch cắt giữa ảnh và phần nội dung bên dưới).
+const PHOTO_SCRIM = {
+  colors: ['rgba(8,9,11,0)', 'rgba(8,9,11,0.45)', 'rgba(8,9,11,0.88)', Colors.background],
+  locations: [0.3, 0.6, 0.88, 1],
+} as const;
+// Bìa gradient (buổi không có ảnh): kết thúc đúng màu nền trang để không lộ đường cắt.
+const NO_PHOTO_SCRIM = {
+  colors: [...Gradients.cardScrim.colors, Colors.background],
+  locations: [...Gradients.cardScrim.locations, 1],
+} as const;
 
 /**
  * M-04 Chi tiết bài đăng. Nút chính đổi theo `myRole` (docs/04): NONE → Xin tham gia, PENDING → Đang chờ,
@@ -199,112 +212,123 @@ function PlanDetailContent({ plan, detailLoading, refreshing, onRefresh }: Conte
   const images = plan.images ?? [];
   const hasPhotos = images.length > 0;
   const [photoIndex, setPhotoIndex] = useState(0);
+  // Chạm ảnh bìa: mở trình xem toàn màn tại ảnh đó (null = đóng).
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xxxl }}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.textSecondary} />}>
-      {/*
-        Bìa: có ảnh → băng ảnh vuốt trái/phải; không có → gradient theo danh mục như cũ.
-        Trên cùng là scrim rồi tiêu đề (không đặt chữ thẳng lên ảnh khi chưa có scrim).
-        Scrim và chữ để pointerEvents="none" để cú vuốt đi xuống băng ảnh bên dưới.
-      */}
-      <View style={[styles.cover, { height: hasPhotos ? PHOTO_COVER_HEIGHT : COVER_HEIGHT }]}>
-        {hasPhotos ? (
-          <View style={StyleSheet.absoluteFill}>
-            <PhotoCarousel images={images} height={PHOTO_COVER_HEIGHT} onIndexChange={setPhotoIndex} />
-          </View>
-        ) : (
-          <LinearGradient colors={planCover(plan.category)} style={StyleSheet.absoluteFill} />
-        )}
-        <LinearGradient
-          colors={hasPhotos ? Gradients.photoScrim.colors : Gradients.cardScrim.colors}
-          locations={hasPhotos ? Gradients.photoScrim.locations : Gradients.cardScrim.locations}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        <View style={styles.coverContent} pointerEvents="none">
-          <GlassSurface style={styles.glassPill}>
-            {plan.status === 'OPEN' && <View style={styles.liveDot} />}
-            <Text style={styles.glassPillText}>
-              {plan.status === 'CANCELLED' ? `${kindLabel} · ${Strings.planDetail.cancelledPill}` : kindLabel}
-            </Text>
-          </GlassSurface>
-          <Text style={styles.title}>{plan.title}</Text>
-          <PageDots count={images.length} index={Math.min(photoIndex, images.length - 1)} />
-        </View>
-      </View>
-
-      <Animated.View entering={FadeInDown.duration(Motion.enterScreen)} style={styles.body}>
-        {plan.myRole !== 'NONE' && (
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>{Strings.planDetail.role[plan.myRole] ?? Strings.planDetail.role.NONE}</Text>
-          </View>
-        )}
-
-        {detailLoading ? <LoadingView /> : <PlanActions plan={plan} />}
-
-        <View style={styles.card}>
-          <InfoRow label={Strings.plans.statTime} value={formatPlanTime(plan.startAt)} />
-          <InfoRow label={Strings.planDetail.statAddress} value={plan.address ?? Strings.plans.noAddress} />
-          <InfoRow label={Strings.plans.statArea} value={plan.area} />
-          <InfoRow
-            label={Strings.planDetail.statCategory}
-            value={Strings.categories[plan.category] ?? Strings.categories.other}
-          />
-          <InfoRow label={Strings.plans.statSlots} value={formatSlots(plan)} />
-        </View>
-
-        {!detailLoading && (
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>{Strings.planDetail.descriptionLabel}</Text>
-            <Text style={plan.description ? styles.paragraph : styles.muted}>
-              {plan.description ?? Strings.planDetail.noDescription}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>{Strings.planDetail.hostLabel}</Text>
-          <View style={styles.personRow}>
-            <Avatar name={plan.host.displayName} url={plan.host.avatarUrl} size={36} />
-            <Text style={styles.personName}>{plan.host.displayName}</Text>
-          </View>
-        </View>
-
-        {!detailLoading && (
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>
-              {Strings.planDetail.membersLabel(plan.members.length, plan.capacity)}
-            </Text>
-            {plan.members.length === 0 ? (
-              <Text style={styles.muted}>{Strings.planDetail.noMembers}</Text>
-            ) : (
-              plan.members.map((member) => (
-                <View key={member.id} style={styles.personRow}>
-                  <Avatar name={member.displayName} url={member.avatarUrl} size={36} />
-                  <Text style={styles.personName}>{member.displayName}</Text>
-                </View>
-              ))
-            )}
-          </View>
-        )}
-
-        {/* Huỷ buổi để cuối trang, tách xa các nút thường dùng, để khó bấm nhầm; bấm vào còn một bước xác nhận. */}
-        {!detailLoading && plan.myRole === 'HOST' && canManagePlan(plan) && (
-          <View style={styles.dangerZone}>
-            <SecondaryButton
-              tone="danger"
-              label={Strings.planDetail.cancelPlan}
-              onPress={() => router.push({ pathname: '/plans/[id]/cancel', params: { id: plan.id } })}
+    <View style={styles.root}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xxxl }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.textSecondary} />}>
+        {/*
+          Bìa: có ảnh → băng ảnh vuốt trái/phải; không có → gradient theo danh mục như cũ.
+          Trên cùng là scrim rồi tiêu đề (không đặt chữ thẳng lên ảnh khi chưa có scrim).
+          Scrim và chữ để pointerEvents="none" để cú vuốt đi xuống băng ảnh bên dưới.
+        */}
+        <View style={[styles.cover, { height: hasPhotos ? PHOTO_COVER_HEIGHT : COVER_HEIGHT }]}>
+          {hasPhotos ? (
+            <View style={StyleSheet.absoluteFill}>
+              <PhotoCarousel
+              images={images}
+              height={PHOTO_COVER_HEIGHT}
+              onIndexChange={setPhotoIndex}
+              onPressImage={setViewerIndex}
+              pressLabel={Strings.planDetail.openPhoto}
             />
-            <Text style={styles.actionHint}>{Strings.planDetail.cancelPlanHint}</Text>
+            </View>
+          ) : (
+            <LinearGradient colors={planCover(plan.category)} style={StyleSheet.absoluteFill} />
+          )}
+          <LinearGradient
+            colors={hasPhotos ? PHOTO_SCRIM.colors : NO_PHOTO_SCRIM.colors}
+            locations={hasPhotos ? PHOTO_SCRIM.locations : NO_PHOTO_SCRIM.locations}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <View style={styles.coverContent} pointerEvents="none">
+            <GlassSurface style={styles.glassPill}>
+              {plan.status === 'OPEN' && <View style={styles.liveDot} />}
+              <Text style={styles.glassPillText}>
+                {plan.status === 'CANCELLED' ? `${kindLabel} · ${Strings.planDetail.cancelledPill}` : kindLabel}
+              </Text>
+            </GlassSurface>
+            <Text style={styles.title}>{plan.title}</Text>
+            <PageDots count={images.length} index={Math.min(photoIndex, images.length - 1)} />
           </View>
-        )}
-      </Animated.View>
-    </ScrollView>
+        </View>
+
+        <Animated.View entering={FadeInDown.duration(Motion.enterScreen)} style={styles.body}>
+          {plan.myRole !== 'NONE' && (
+            <View style={styles.roleBadge}>
+              <Text style={styles.roleText}>{Strings.planDetail.role[plan.myRole] ?? Strings.planDetail.role.NONE}</Text>
+            </View>
+          )}
+
+          {detailLoading ? <LoadingView /> : <PlanActions plan={plan} />}
+
+          <View style={styles.card}>
+            <InfoRow label={Strings.plans.statTime} value={formatPlanTime(plan.startAt)} />
+            <InfoRow label={Strings.planDetail.statAddress} value={plan.address ?? Strings.plans.noAddress} />
+            <InfoRow label={Strings.plans.statArea} value={plan.area} />
+            <InfoRow
+              label={Strings.planDetail.statCategory}
+              value={Strings.categories[plan.category] ?? Strings.categories.other}
+            />
+            <InfoRow label={Strings.plans.statSlots} value={formatSlots(plan)} />
+          </View>
+
+          {!detailLoading && (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>{Strings.planDetail.descriptionLabel}</Text>
+              <Text style={plan.description ? styles.paragraph : styles.muted}>
+                {plan.description ?? Strings.planDetail.noDescription}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{Strings.planDetail.hostLabel}</Text>
+            <View style={styles.personRow}>
+              <Avatar name={plan.host.displayName} url={plan.host.avatarUrl} size={36} />
+              <Text style={styles.personName}>{plan.host.displayName}</Text>
+            </View>
+          </View>
+
+          {!detailLoading && (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>
+                {Strings.planDetail.membersLabel(plan.members.length, plan.capacity)}
+              </Text>
+              {plan.members.length === 0 ? (
+                <Text style={styles.muted}>{Strings.planDetail.noMembers}</Text>
+              ) : (
+                plan.members.map((member) => (
+                  <View key={member.id} style={styles.personRow}>
+                    <Avatar name={member.displayName} url={member.avatarUrl} size={36} />
+                    <Text style={styles.personName}>{member.displayName}</Text>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+
+          {/* Huỷ buổi để cuối trang, tách xa các nút thường dùng, để khó bấm nhầm; bấm vào còn một bước xác nhận. */}
+          {!detailLoading && plan.myRole === 'HOST' && canManagePlan(plan) && (
+            <View style={styles.dangerZone}>
+              <SecondaryButton
+                tone="danger"
+                label={Strings.planDetail.cancelPlan}
+                onPress={() => router.push({ pathname: '/plans/[id]/cancel', params: { id: plan.id } })}
+              />
+              <Text style={styles.actionHint}>{Strings.planDetail.cancelPlanHint}</Text>
+            </View>
+          )}
+        </Animated.View>
+      </ScrollView>
+      {hasPhotos && <PhotoViewer images={images} startIndex={viewerIndex} onClose={() => setViewerIndex(null)} />}
+    </View>
   );
 }
 
@@ -312,6 +336,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  scroll: {
+    flex: 1,
   },
   centered: {
     flex: 1,

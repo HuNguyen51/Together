@@ -49,6 +49,9 @@ export const Strings = {
       `Đi chơi cùng mình không? ${title} · ${time} · ${area}\n${link}`,
   },
   planDetail: {
+    photoViewerClose: 'Đóng',
+    photoCounter: (current: number, total: number) => `${current}/${total}`,
+    openPhoto: 'Xem trọn ảnh',
     statAddress: 'ĐỊA ĐIỂM',
     statCategory: 'DANH MỤC',
     descriptionLabel: 'MÔ TẢ',
