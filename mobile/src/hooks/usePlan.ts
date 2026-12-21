@@ -16,8 +16,9 @@ function findCachedPlan(queryClient: QueryClient, id: string): PlanDetail | unde
     found = data?.items.find((plan) => plan.id === id);
     if (found) break;
   }
-  if (!found) {
-    const mine = queryClient.getQueryData<MyPlansResponse>(QueryKeys.myPlans);
+  // Buổi của tôi: mọi bộ lọc thời gian (key có tiền tố `my-plans`).
+  for (const [, mine] of queryClient.getQueriesData<MyPlansResponse>({ queryKey: QueryKeys.myPlans })) {
+    if (found) break;
     found = mine && [...mine.hosting, ...mine.joined, ...mine.pending].find((plan) => plan.id === id);
   }
   if (!found) return undefined;

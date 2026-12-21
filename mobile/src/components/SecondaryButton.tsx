@@ -9,8 +9,11 @@ type Props = {
   onPress?: () => void;
   disabled?: boolean;
   loading?: boolean;
-  /** `cream`: nút nổi bật vừa phải (không thay nút lime); `surface`: nút nền tối viền mảnh. */
-  tone?: 'cream' | 'surface';
+  /**
+   * `cream`: nút nổi bật vừa phải (không thay nút lime); `surface`: nút nền tối viền mảnh;
+   * `danger`: việc phá huỷ không hoàn tác (huỷ buổi), chữ đỏ trên nền tối viền đỏ nhạt.
+   */
+  tone?: 'cream' | 'surface' | 'danger';
   /** `small`: nút nhỏ trong hàng danh sách. */
   size?: 'regular' | 'small';
 };
@@ -18,12 +21,14 @@ type Props = {
 /** Nút phụ dạng viên thuốc. Nút chính lime vẫn là PrimaryButton, mỗi màn chỉ một cái. */
 export function SecondaryButton({ label, onPress, disabled = false, loading = false, tone = 'surface', size = 'regular' }: Props) {
   const cream = tone === 'cream';
+  const danger = tone === 'danger';
   return (
     <PressableScale
       style={[
         styles.button,
         size === 'small' && styles.small,
         cream ? styles.cream : styles.surface,
+        danger && styles.dangerBorder,
         (disabled || loading) && styles.disabled,
       ]}
       to={Motion.pressScale}
@@ -31,9 +36,12 @@ export function SecondaryButton({ label, onPress, disabled = false, loading = fa
       accessibilityRole="button"
       onPress={onPress}>
       {loading ? (
-        <ActivityIndicator color={cream ? Colors.onCream : Colors.text} size="small" />
+        <ActivityIndicator color={cream ? Colors.onCream : danger ? Colors.danger : Colors.text} size="small" />
       ) : (
-        <Text style={[styles.label, size === 'small' && styles.labelSmall, cream && styles.labelCream]}>{label}</Text>
+        <Text
+          style={[styles.label, size === 'small' && styles.labelSmall, cream && styles.labelCream, danger && styles.labelDanger]}>
+          {label}
+        </Text>
       )}
     </PressableScale>
   );
@@ -60,6 +68,9 @@ const styles = StyleSheet.create({
   cream: {
     backgroundColor: Colors.cream,
   },
+  dangerBorder: {
+    borderColor: 'rgba(255, 107, 107, 0.4)',
+  },
   disabled: {
     opacity: 0.4,
   },
@@ -73,5 +84,8 @@ const styles = StyleSheet.create({
   },
   labelCream: {
     color: Colors.onCream,
+  },
+  labelDanger: {
+    color: Colors.danger,
   },
 });

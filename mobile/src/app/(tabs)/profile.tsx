@@ -1,134 +1,173 @@
-import { SymbolView } from 'expo-symbols';
-import { useCallback } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
-import { GlassSurface } from '@/components/GlassSurface';
+import { BackgroundPicker } from '@/components/BackgroundPicker';
+import { BackgroundSheet } from '@/components/BackgroundSheet';
 import { PressableScale } from '@/components/PressableScale';
-import { SecondaryButton } from '@/components/SecondaryButton';
 import { ErrorView, LoadingView } from '@/components/StateViews';
+import { MAX_CUSTOM_BACKGROUNDS, type BackgroundTheme } from '@/constants/backgrounds';
 import { Strings } from '@/constants/strings';
 import { Colors, FontSize, Layout, Motion, Radius, Spacing, Typography } from '@/constants/theme';
-import { useAuth } from '@/context/AuthContext';
 import { QueryKeys } from '@/hooks/queryKeys';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { useMe } from '@/hooks/useMe';
 import { useMyPlans } from '@/hooks/useMyPlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
 import { getErrorMessage } from '@/utils/errorMessage';
 
-const AVATAR_SIZE = 86;
+const AVATAR_SIZE = 112;
 
 /**
- * M-09 Hồ sơ, bố cục kiểu trang cá nhân:
- * hàng trên (username + nút menu glass), avatar + 3 số liệu, tên, giới thiệu, nút sửa hồ sơ, khu ảnh cá nhân.
+ * M-09 Hồ sơ: tên lớn + avatar viền trắng, 3 thẻ số liệu, hàng chọn phông nền, bảng ảnh.
+ * Bấm avatar mở màn Tài khoản (`/account`): sửa hồ sơ, cài đặt, đăng xuất nằm ở đó.
+ * Cả trang vẽ trên phông nền người dùng chọn (lưu trên máy); card, viền, màu nhấn đổi theo phông.
  * Dữ liệu: `GET /me` (thông tin) + `GET /me/plans` (đếm 3 nhóm, dùng chung cache với tab Buổi của tôi).
  */
 export default function ProfileScreen() {
-  const { signOut } = useAuth();
   const meQuery = useMe();
   const myPlansQuery = useMyPlans();
   useRefetchOnFocus(QueryKeys.me);
   useRefetchOnFocus(QueryKeys.myPlans);
+  const background = useBackgroundTheme();
+  const { theme } = background;
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const { refetch: refetchMe } = meQuery;
   const { refetch: refetchPlans } = myPlansQuery;
   const pull = usePullToRefresh(useCallback(() => Promise.all([refetchMe(), refetchPlans()]), [refetchMe, refetchPlans]));
 
-  // Menu native (giống menu ảnh ở form tạo buổi): chứa Đăng xuất, sau này thêm Cài đặt...
-  const openMenu = () => {
-    Alert.alert(Strings.profile.menu, undefined, [
-      { text: Strings.profile.signOut, style: 'destructive', onPress: () => void signOut() },
+  const openAddBackground = () => {
+    if (!background.canAddCustom) {
+      Alert.alert(Strings.profile.backgroundLimitTitle, Strings.profile.backgroundLimitMessage(MAX_CUSTOM_BACKGROUNDS));
+      return;
+    }
+    setSheetOpen(true);
+  };
+
+  const saveBackground = (top: string, bottom: string) => {
+    background.addCustom(top, bottom);
+    setSheetOpen(false);
+  };
+
+  const confirmRemoveBackground = (item: BackgroundTheme) => {
+    Alert.alert(Strings.profile.backgroundDeleteTitle, Strings.profile.backgroundDeleteMessage, [
       { text: Strings.profile.cancel, style: 'cancel' },
+      { text: Strings.profile.backgroundDelete, style: 'destructive', onPress: () => background.removeCustom(item.id) },
     ]);
   };
 
-  // PATCH /me thuộc bước 6: nút chỉ là lối vào, báo "sắp có".
-  const openEdit = () => {
-    Alert.alert(Strings.profile.editSoonTitle, Strings.profile.editSoonMessage);
-  };
-
   const me = meQuery.data;
-  if (me === undefined) {
-    return (
-      <SafeAreaView style={[styles.root, styles.center]} edges={['top', 'left', 'right']}>
-        {meQuery.isError ? (
-          <ErrorView message={getErrorMessage(meQuery.error)} onRetry={() => void refetchMe()} />
-        ) : (
-          <LoadingView />
-        )}
-      </SafeAreaView>
-    );
-  }
-
   const plans = myPlansQuery.data;
-  const stats = [
-    { label: Strings.profile.statHosted, value: plans?.hosting.length },
-    { label: Strings.profile.statJoined, value: plans?.joined.length },
-    { label: Strings.profile.statPending, value: plans?.pending.length },
+  const stats: { label: string; value: number | undefined; icon: SymbolViewProps['name'] }[] = [
+    { label: Strings.profile.statHosted, value: plans?.hosting.length, icon: { ios: 'sparkles', android: 'auto_awesome' } },
+    { label: Strings.profile.statJoined, value: plans?.joined.length, icon: { ios: 'person.2', android: 'group' } },
+    { label: Strings.profile.statPending, value: plans?.pending.length, icon: { ios: 'hourglass', android: 'hourglass_empty' } },
   ];
+  const cardStyle = { backgroundColor: theme.surface, borderColor: theme.border };
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-      <View style={styles.topBar}>
-        <Text style={styles.username} numberOfLines={1}>
-          @{me.username}
-        </Text>
-        <PressableScale accessibilityRole="button" accessibilityLabel={Strings.profile.menu} onPress={openMenu}>
-          <GlassSurface style={styles.menuButton}>
-            <SymbolView name={{ ios: 'line.3.horizontal', android: 'menu' }} tintColor={Colors.text} size={18} />
-          </GlassSurface>
-        </PressableScale>
-      </View>
+    <View style={styles.root}>
+      <LinearGradient colors={theme.gradient} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Colors.textSecondary} />
-        }>
-        <Animated.View entering={FadeInDown.duration(Motion.enterScreen)} style={styles.header}>
-          <View style={styles.identityRow}>
-            <Avatar name={me.displayName} url={me.avatarUrl} size={AVATAR_SIZE} />
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        {me === undefined ? (
+          <View style={styles.center}>
+            {meQuery.isError ? (
+              <ErrorView message={getErrorMessage(meQuery.error)} onRetry={() => void refetchMe()} />
+            ) : (
+              <LoadingView />
+            )}
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />
+            }>
+            <Animated.View entering={FadeInDown.duration(Motion.enterScreen)} style={styles.section}>
+              <View style={styles.hero}>
+                <View style={styles.heroText}>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {me.displayName}
+                  </Text>
+                  <Text style={[styles.username, { color: theme.textSecondary }]} numberOfLines={1}>
+                    @{me.username}
+                  </Text>
+                </View>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={Strings.profile.openAccount}
+                  onPress={() => router.push('/account')}
+                  style={styles.avatarRing}>
+                  <Avatar name={me.displayName} url={me.avatarUrl} size={AVATAR_SIZE} />
+                </PressableScale>
+              </View>
+
+              <Text style={[styles.bio, me.bio === null && { color: theme.textSecondary }]}>
+                {me.bio ?? Strings.profile.noBio}
+              </Text>
+            </Animated.View>
+
             <View style={styles.stats}>
               {stats.map((stat) => (
-                <View key={stat.label} style={styles.stat}>
+                <Card key={stat.label} style={[styles.statCard, cardStyle]}>
+                  <View style={styles.statHead}>
+                    <SymbolView name={stat.icon} tintColor={theme.tint} size={14} />
+                    <Text style={[styles.statLabel, { color: theme.textSecondary }]} numberOfLines={1}>
+                      {stat.label}
+                    </Text>
+                  </View>
                   {/* Chưa tải xong số buổi thì hiện gạch ngang thay vì số 0 sai. */}
                   <Text style={styles.statValue}>{stat.value ?? '–'}</Text>
-                  <Text style={styles.statLabel}>{stat.label}</Text>
-                </View>
+                </Card>
               ))}
             </View>
-          </View>
 
-          <View style={styles.about}>
-            <Text style={styles.name}>{me.displayName}</Text>
-            <Text style={[styles.bio, me.bio === null && styles.bioEmpty]}>{me.bio ?? Strings.profile.noBio}</Text>
-          </View>
+            <BackgroundPicker
+              theme={theme}
+              themes={background.themes}
+              onSelect={background.select}
+              onAdd={openAddBackground}
+              onLongPressCustom={confirmRemoveBackground}
+            />
 
-          <SecondaryButton label={Strings.profile.edit} size="small" onPress={openEdit} />
-        </Animated.View>
+            {/* Ảnh cá nhân chưa có API trong demo: luôn hiện trạng thái rỗng. */}
+            <Card style={[styles.board, cardStyle]}>
+              <View style={styles.boardHead}>
+                <Text style={styles.boardTitle}>{Strings.profile.photos}</Text>
+                <Text style={[styles.boardCount, { color: theme.textSecondary }]}>{Strings.profile.photosCount(0)}</Text>
+              </View>
+              <View style={styles.boardEmpty}>
+                <SymbolView
+                  name={{ ios: 'photo.on.rectangle.angled', android: 'photo_library' }}
+                  tintColor={theme.tint}
+                  size={34}
+                />
+                <Text style={styles.boardEmptyTitle}>{Strings.profile.photosEmptyTitle}</Text>
+                <Text style={[styles.boardEmptyHint, { color: theme.textSecondary }]}>
+                  {Strings.profile.photosEmptyHint}
+                </Text>
+              </View>
+            </Card>
+          </ScrollView>
+        )}
+      </SafeAreaView>
 
-        <View style={styles.photosHeader}>
-          <SymbolView name={{ ios: 'square.grid.3x3', android: 'grid_on' }} tintColor={Colors.textSecondary} size={16} />
-          <Text style={styles.photosTitle}>{Strings.profile.photos}</Text>
-        </View>
-
-        {/* Ảnh cá nhân chưa có API trong demo: luôn hiện trạng thái rỗng. */}
-        <View style={styles.photosEmpty}>
-          <SymbolView
-            name={{ ios: 'photo.on.rectangle.angled', android: 'photo_library' }}
-            tintColor={Colors.textMuted}
-            size={32}
-          />
-          <Text style={styles.photosEmptyTitle}>{Strings.profile.photosEmptyTitle}</Text>
-          <Text style={styles.photosEmptyHint}>{Strings.profile.photosEmptyHint}</Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <BackgroundSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} onSave={saveBackground} />
+    </View>
   );
+}
+
+function Card({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -136,112 +175,114 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  center: {
-    justifyContent: 'center',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.sm,
-    paddingBottom: Spacing.md,
-  },
-  username: {
+  safe: {
     flex: 1,
-    color: Colors.text,
-    fontSize: FontSize.headline,
-    fontWeight: '800',
-    letterSpacing: -0.4,
   },
-  menuButton: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
+  center: {
+    flex: 1,
     justifyContent: 'center',
   },
   content: {
+    paddingTop: Spacing.xl,
     paddingHorizontal: Spacing.xl,
     paddingBottom: Layout.tabBarClearance,
-  },
-  header: {
-    gap: Spacing.lg,
-  },
-  identityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: Spacing.xl,
   },
-  stats: {
-    flex: 1,
+  section: {
+    gap: Spacing.lg,
+  },
+  hero: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  stat: {
     alignItems: 'center',
-    gap: 2,
+    gap: Spacing.lg,
   },
-  statValue: {
-    color: Colors.text,
-    fontSize: FontSize.headline,
-    fontWeight: '800',
-  },
-  statLabel: {
-    color: Colors.textSecondary,
-    fontSize: FontSize.meta,
-  },
-  about: {
+  heroText: {
+    flex: 1,
     gap: Spacing.xs,
   },
   name: {
     color: Colors.text,
+    fontSize: FontSize.displayMd,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    lineHeight: 38,
+  },
+  username: {
     fontSize: FontSize.body,
-    fontWeight: '700',
+    fontWeight: '600',
+  },
+  avatarRing: {
+    borderRadius: Radius.pill,
+    borderWidth: 3,
+    borderColor: Colors.text,
   },
   bio: {
     color: Colors.text,
     fontSize: FontSize.bodyStrong,
     lineHeight: 20,
   },
-  bioEmpty: {
-    color: Colors.textMuted,
-  },
-  photosHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.xxl,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.borderStrong,
-  },
-  photosTitle: {
-    ...Typography.eyebrow,
-    color: Colors.textSecondary,
-  },
-  photosEmpty: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xxxl,
+  card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: Colors.border,
   },
-  photosEmptyTitle: {
+  stats: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  statCard: {
+    flex: 1,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  statHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  statLabel: {
+    ...Typography.eyebrow,
+    flexShrink: 1,
+  },
+  statValue: {
+    color: Colors.text,
+    fontSize: FontSize.displayXs,
+    fontWeight: '800',
+  },
+  board: {
+    padding: Spacing.xl,
+    minHeight: 280,
+  },
+  boardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  boardTitle: {
     color: Colors.text,
     fontSize: FontSize.headline,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
-  photosEmptyHint: {
-    color: Colors.textMuted,
+  boardCount: {
+    fontSize: FontSize.bodyStrong,
+  },
+  boardEmpty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xxl,
+  },
+  boardEmptyTitle: {
+    color: Colors.text,
+    fontSize: FontSize.headline,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  boardEmptyHint: {
     fontSize: FontSize.label,
     textAlign: 'center',
-    paddingHorizontal: Spacing.xl,
   },
 });

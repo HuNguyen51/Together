@@ -20,7 +20,7 @@ import { QueryKeys } from '@/hooks/queryKeys';
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
 import type { PlanDetail } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
-import { formatPlanTime, formatSlots } from '@/utils/formatPlan';
+import { canManagePlan, formatPlanTime, formatSlots, isPlanPast } from '@/utils/formatPlan';
 
 /** Chiều cao phần bìa gradient ở đầu màn (plan không có ảnh). */
 const COVER_HEIGHT = 300;
@@ -29,7 +29,8 @@ const PHOTO_COVER_HEIGHT = 400;
 
 /**
  * M-04 Chi tiết bài đăng. Nút chính đổi theo `myRole` (docs/04): NONE → Xin tham gia, PENDING → Đang chờ,
- * MEMBER → Vào chat, HOST → Xem yêu cầu (n) + Vào chat (M-08).
+ * MEMBER → Vào chat, HOST → Xem yêu cầu (n) + Vào chat (M-08) + Sửa buổi, cuối trang có "Huỷ buổi này" (F-14).
+ * Buổi đã huỷ / đã qua: ai cũng thấy thông báo đóng; host và thành viên vẫn xem lại được chat.
  * Header là header native trong suốt (khai báo ở `app/_layout.tsx`).
  */
 export default function PlanDetailScreen() {
@@ -88,11 +89,22 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 /** Vì sao không xin vào được nữa (null = vẫn mở). "Đã qua giờ" tính khi đọc, giống server (R-06). */
 function closedReason(plan: PlanDetail): string | null {
   if (plan.status === 'CANCELLED') return Strings.planDetail.closedCancelled;
-  if (plan.kind === 'SCHEDULED' && plan.startAt !== null && Date.parse(plan.startAt) < Date.now()) {
-    return Strings.planDetail.closedPast;
-  }
+  if (isPlanPast(plan)) return Strings.planDetail.closedPast;
   if (plan.status === 'FULL') return Strings.planDetail.closedFull;
   return null;
+}
+
+/** Huỷ / đã qua giờ: buổi không còn hoạt động, khác với "đã đủ người" (vẫn hoạt động bình thường). */
+function endedReason(plan: PlanDetail): string | null {
+  return plan.status === 'FULL' ? null : closedReason(plan);
+}
+
+function ClosedNote({ text }: { text: string }) {
+  return (
+    <View style={styles.closedNote}>
+      <Text style={styles.closedText}>{text}</Text>
+    </View>
+  );
 }
 
 function openChat(planId: string) {
@@ -104,24 +116,54 @@ function openChat(planId: string) {
  * Xin tham gia (khách), Xem yêu cầu (host), Vào chat (thành viên).
  */
 function PlanActions({ plan }: { plan: PlanDetail }) {
+  const ended = endedReason(plan);
   switch (plan.myRole) {
     case 'HOST':
+      // Buổi đã huỷ / đã qua: không duyệt, không sửa được nữa (R-07), chỉ còn xem lại chat.
+      if (ended !== null) {
+        return (
+          <View style={styles.actions}>
+            <ClosedNote text={ended} />
+            <SecondaryButton label={Strings.planDetail.reviewChat} onPress={() => openChat(plan.id)} />
+          </View>
+        );
+      }
       return (
         <View style={styles.actions}>
           <PrimaryButton
             label={Strings.planDetail.viewRequests(plan.pendingCount)}
             onPress={() => router.push({ pathname: '/plans/[id]/requests', params: { id: plan.id } })}
           />
-          <SecondaryButton label={Strings.planDetail.openChat} onPress={() => openChat(plan.id)} />
+          <View style={styles.actionRow}>
+            <View style={styles.actionCell}>
+              <SecondaryButton label={Strings.planDetail.openChat} onPress={() => openChat(plan.id)} />
+            </View>
+            <View style={styles.actionCell}>
+              <SecondaryButton
+                label={Strings.planDetail.edit}
+                onPress={() => router.push({ pathname: '/plans/[id]/edit', params: { id: plan.id } })}
+              />
+            </View>
+          </View>
         </View>
       );
     case 'MEMBER':
+      if (plan.status === 'CANCELLED') {
+        return (
+          <View style={styles.actions}>
+            <ClosedNote text={Strings.planDetail.closedCancelled} />
+            <SecondaryButton label={Strings.planDetail.reviewChat} onPress={() => openChat(plan.id)} />
+          </View>
+        );
+      }
       return (
         <View style={styles.actions}>
           <PrimaryButton label={Strings.planDetail.openChat} onPress={() => openChat(plan.id)} />
         </View>
       );
     case 'PENDING':
+      // Buổi đã huỷ thì yêu cầu không bao giờ được duyệt nữa: nói rõ thay vì để "Đang chờ" mãi.
+      if (ended !== null) return <ClosedNote text={ended} />;
       return (
         <View style={styles.actions}>
           <SecondaryButton label={Strings.planDetail.pending} disabled />
@@ -130,13 +172,7 @@ function PlanActions({ plan }: { plan: PlanDetail }) {
       );
     default: {
       const reason = closedReason(plan);
-      if (reason !== null) {
-        return (
-          <View style={styles.closedNote}>
-            <Text style={styles.closedText}>{reason}</Text>
-          </View>
-        );
-      }
+      if (reason !== null) return <ClosedNote text={reason} />;
       return (
         <View style={styles.actions}>
           <PrimaryButton
@@ -192,7 +228,9 @@ function PlanDetailContent({ plan, detailLoading, refreshing, onRefresh }: Conte
         <View style={styles.coverContent} pointerEvents="none">
           <GlassSurface style={styles.glassPill}>
             {plan.status === 'OPEN' && <View style={styles.liveDot} />}
-            <Text style={styles.glassPillText}>{kindLabel}</Text>
+            <Text style={styles.glassPillText}>
+              {plan.status === 'CANCELLED' ? `${kindLabel} · ${Strings.planDetail.cancelledPill}` : kindLabel}
+            </Text>
           </GlassSurface>
           <Text style={styles.title}>{plan.title}</Text>
           <PageDots count={images.length} index={Math.min(photoIndex, images.length - 1)} />
@@ -251,6 +289,18 @@ function PlanDetailContent({ plan, detailLoading, refreshing, onRefresh }: Conte
                 </View>
               ))
             )}
+          </View>
+        )}
+
+        {/* Huỷ buổi để cuối trang, tách xa các nút thường dùng, để khó bấm nhầm; bấm vào còn một bước xác nhận. */}
+        {!detailLoading && plan.myRole === 'HOST' && canManagePlan(plan) && (
+          <View style={styles.dangerZone}>
+            <SecondaryButton
+              tone="danger"
+              label={Strings.planDetail.cancelPlan}
+              onPress={() => router.push({ pathname: '/plans/[id]/cancel', params: { id: plan.id } })}
+            />
+            <Text style={styles.actionHint}>{Strings.planDetail.cancelPlanHint}</Text>
           </View>
         )}
       </Animated.View>
@@ -319,6 +369,17 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.md,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+  },
+  actionCell: {
+    flex: 1,
+  },
+  dangerZone: {
+    gap: Spacing.sm,
+    marginTop: Spacing.lg,
   },
   actionHint: {
     color: Colors.textMuted,

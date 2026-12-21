@@ -16,6 +16,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   CANNOT_JOIN_OWN_PLAN: Strings.errors.cannotJoinOwnPlan,
   REQUEST_NOT_PENDING: Strings.errors.requestNotPending,
   FILE_TOO_LARGE: Strings.errors.fileTooLarge,
+  CAPACITY_BELOW_MEMBERS: Strings.errors.capacityBelowMembers,
 };
 
 /** Đổi một lỗi bất kỳ (từ axios hoặc từ dữ liệu giả) thành câu hiển thị được. */

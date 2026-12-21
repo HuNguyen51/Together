@@ -41,6 +41,11 @@ export type Plan = {
 export type PlanImage = {
   id: string;
   url: string;
+  /**
+   * Key trong kho ảnh. Chỉ dùng khi host sửa plan: gửi lại trong `imageKeys` để giữ ảnh này.
+   * Không có ở ảnh tạm lấy từ cache danh sách (lúc chi tiết chưa tải xong).
+   */
+  key?: string;
 };
 
 /** `POST /plan-images` — ảnh vừa upload. Giữ `key` để gửi trong `imageKeys` khi tạo plan. */
@@ -74,6 +79,33 @@ export type MyPlansResponse = {
   hosting: Plan[];
   joined: Plan[];
   pending: Plan[];
+};
+
+/** Nhóm của M-06, trùng tên trường trong `MyPlansResponse`. */
+export type MyPlansGroup = keyof MyPlansResponse;
+
+/** Query `time` của `GET /me/plans`: sắp tới = chưa huỷ, chưa qua giờ; đã qua = đã huỷ hoặc qua giờ. */
+export type MyPlansTime = 'upcoming' | 'past';
+
+/**
+ * Body của `PATCH /plans/:id` (F-14, docs/03 "Sửa plan"): chỉ gửi trường đã đổi.
+ * `description`, `address`, `startAt` gửi `""` để xoá. `imageKeys` là danh sách ảnh mới đầy đủ
+ * (giữ ảnh cũ bằng `images[].key`), `[]` = bỏ hết. `kind` không sửa được.
+ */
+export type UpdatePlanRequest = Partial<{
+  title: string;
+  description: string;
+  category: PlanCategory;
+  area: string;
+  address: string;
+  startAt: string;
+  capacity: number;
+  imageKeys: string[];
+}>;
+
+/** Body của `POST /plans/:id/cancel`. Lý do không bắt buộc, ≤ 300 ký tự, được gửi vào chat cho thành viên. */
+export type CancelPlanRequest = {
+  reason?: string;
 };
 
 /** Body của `POST /plans`. `address`, `startAt` bắt buộc khi `kind = 'SCHEDULED'`. */

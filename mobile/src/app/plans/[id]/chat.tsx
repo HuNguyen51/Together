@@ -1,5 +1,7 @@
 import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { GlassContainer } from 'expo-glass-effect';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -17,12 +19,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccentGlass, useAccentGlassContentColor } from '@/components/AccentGlass';
 import { Avatar } from '@/components/Avatar';
+import { GlassSurface } from '@/components/GlassSurface';
 import { PressableScale } from '@/components/PressableScale';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
 import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { isAccessError, useMessages, useSendMessage } from '@/hooks/useMessages';
 import { usePlan } from '@/hooks/usePlan';
 import type { Message } from '@/types/message';
@@ -49,6 +54,9 @@ const HEADER_TRANSPARENT = Platform.OS === 'ios';
  *   Không dùng `inverted`: list bị lật (scaleY -1) làm hiệu ứng mờ mép (scroll edge effect) của iOS 26,
  *   vốn dành cho mép trên dưới header, bị lật xuống đáy và làm mờ chính các tin mới nhất.
  */
+// Chữ gợi ý trên kính: trắng 65% đọc được trên cả phông sáng lẫn tối (textMuted chỉ hợp nền tối).
+const PLACEHOLDER_COLOR = 'rgba(255, 255, 255, 0.65)';
+
 export default function ChatScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const isFocused = useIsFocused();
@@ -58,6 +66,10 @@ export default function ChatScreen() {
   const sendMutation = useSendMessage(id);
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  // Nền theo phông nền chọn ở Hồ sơ; nút gửi là kính nhuộm màu nhấn của phông (AccentGlass).
+  const { theme } = useBackgroundTheme();
+  const sendIconColor = useAccentGlassContentColor('strong');
+  const background = <LinearGradient colors={theme.gradient} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />;
   const keyboardVisible = useKeyboardVisible();
   const listRef = useRef<FlatList<Message>>(null);
   const [draft, setDraft] = useState('');
@@ -118,6 +130,7 @@ export default function ChatScreen() {
   if (messagesQuery.isPending) {
     return (
       <View style={styles.centered}>
+        {background}
         {screenOptions}
         <LoadingView />
       </View>
@@ -127,6 +140,7 @@ export default function ChatScreen() {
   if (messagesQuery.isError && messagesQuery.data === undefined) {
     return (
       <View style={styles.centered}>
+        {background}
         {screenOptions}
         {isAccessError(messagesQuery.error) ? (
           <EmptyView title={Strings.chat.noAccessTitle} hint={Strings.chat.noAccessHint} />
@@ -148,6 +162,7 @@ export default function ChatScreen() {
       behavior="padding"
       // Header đặc (Android) chiếm chỗ phía trên màn, nên phải trừ chiều cao của nó (docs Expo: Keyboard handling).
       keyboardVerticalOffset={HEADER_TRANSPARENT ? 0 : headerHeight}>
+      {background}
       {screenOptions}
       <FlatList
         ref={listRef}
@@ -168,16 +183,16 @@ export default function ChatScreen() {
         ]}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <EmptyView title={Strings.chat.emptyTitle} hint={Strings.chat.emptyHint} />
+            <EmptyView title={Strings.chat.emptyTitle} hint={Strings.chat.emptyHint} hintColor={theme.textSecondary} />
           </View>
         }
       />
 
-      {messagesQuery.isError && <Text style={styles.banner}>{Strings.chat.reconnecting}</Text>}
+      {messagesQuery.isError && <Text style={[styles.banner, { color: theme.textSecondary }]}>{Strings.chat.reconnecting}</Text>}
 
       <View style={[styles.composer, { paddingBottom: keyboardVisible ? Spacing.sm : insets.bottom + Spacing.sm }]}>
         {cancelled ? (
-          <Text style={styles.closedText}>{Strings.chat.closedCancelled}</Text>
+          <Text style={[styles.closedText, { color: theme.textSecondary }]}>{Strings.chat.closedCancelled}</Text>
         ) : (
           <>
             {(tooLong || sendMutation.isError) && (
@@ -185,32 +200,38 @@ export default function ChatScreen() {
                 {tooLong ? Strings.chat.tooLong(BODY_MAX) : getErrorMessage(sendMutation.error)}
               </Text>
             )}
-            <View style={styles.composerRow}>
-              <TextInput
-                style={styles.input}
-                value={draft}
-                onChangeText={setDraft}
-                placeholder={Strings.chat.placeholder}
-                placeholderTextColor={Colors.textMuted}
-                multiline
-                autoCapitalize="sentences"
-                maxLength={BODY_MAX + 100}
-              />
-              {/* Nút gửi là nút lime duy nhất của màn (liquid-glass-rule §1.5). */}
+            {/* Thanh soạn tin là lớp nổi ở đáy màn: ô nhập + nút gửi đều là kính, gom trong GlassContainer
+                để iOS 26 hoà hai khối như thanh công cụ hệ thống (liquid-glass-rule §2). */}
+            <GlassContainer spacing={Spacing.sm} style={styles.composerRow}>
+              <GlassSurface style={styles.inputGlass}>
+                <TextInput
+                  style={styles.input}
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder={Strings.chat.placeholder}
+                  placeholderTextColor={PLACEHOLDER_COLOR}
+                  multiline
+                  autoCapitalize="sentences"
+                  maxLength={BODY_MAX + 100}
+                />
+              </GlassSurface>
+              {/* Nút gửi là nút hành động chính duy nhất của màn: kính nhuộm màu nhấn (AccentGlass), icon máy bay giấy. */}
               <PressableScale
-                style={[styles.sendButton, !canSend && styles.sendDisabled]}
+                style={!canSend && styles.sendDisabled}
                 onPress={handleSend}
                 disabled={!canSend}
                 accessibilityRole="button"
                 accessibilityLabel={Strings.chat.send}>
-                <SymbolView
-                  name={{ ios: 'arrow.up', android: 'arrow_upward' }}
-                  tintColor={Colors.onAccent}
-                  size={18}
-                  weight="bold"
-                />
+                <AccentGlass style={styles.sendButton} strength="strong">
+                  <SymbolView
+                    name={{ ios: 'paperplane.fill', android: 'send' }}
+                    tintColor={sendIconColor}
+                    size={18}
+                    weight="semibold"
+                  />
+                </AccentGlass>
               </PressableScale>
-            </View>
+            </GlassContainer>
           </>
         )}
       </View>
@@ -236,6 +257,7 @@ function sameGroup(a: Message | undefined, b: Message): boolean {
 
 /** Một bong bóng chat. Tên người gửi ở đầu nhóm, avatar + giờ ở cuối nhóm (tin của mình không cần tên, avatar). */
 function MessageBubble({ message, mine, older, newer }: BubbleProps) {
+  const { theme } = useBackgroundTheme();
   const startsGroup = !sameGroup(older, message);
   const endsGroup = !sameGroup(newer, message);
 
@@ -247,11 +269,11 @@ function MessageBubble({ message, mine, older, newer }: BubbleProps) {
         </View>
       )}
       <View style={[styles.bubbleColumn, mine && styles.bubbleColumnMine]}>
-        {!mine && startsGroup && <Text style={styles.senderName}>{message.sender.displayName}</Text>}
+        {!mine && startsGroup && <Text style={[styles.senderName, { color: theme.textSecondary }]}>{message.sender.displayName}</Text>}
         <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
           <Text style={[styles.body, mine && styles.bodyMine]}>{message.body}</Text>
         </View>
-        {endsGroup && <Text style={styles.time}>{formatMessageTime(message.createdAt)}</Text>}
+        {endsGroup && <Text style={[styles.time, { color: theme.textSecondary }]}>{formatMessageTime(message.createdAt)}</Text>}
       </View>
     </View>
   );
@@ -361,24 +383,20 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
   },
   composerRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: Spacing.sm,
   },
-  input: {
+  inputGlass: {
     flex: 1,
+    borderRadius: Radius.lg,
+  },
+  input: {
     maxHeight: 120,
     color: Colors.text,
     fontSize: FontSize.body,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm + 2,
     paddingBottom: Spacing.sm + 2,
@@ -387,7 +405,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

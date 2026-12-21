@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 
 import { uploadPlanImage } from '@/services/planService';
+import type { PlanImage } from '@/types/plan';
 import { prepareImageForUpload } from '@/utils/prepareImage';
 
 /** Giống server (docs/02 plan_images): tối đa 10 ảnh mỗi plan. */
@@ -34,12 +35,20 @@ async function runWithLimit<T>(items: T[], limit: number, task: (item: T) => Pro
   await Promise.all(workers);
 }
 
+/** Ảnh đã có của plan (khi sửa) → ảnh trong form, coi như đã upload xong. Bỏ ảnh không có key. */
+function fromExisting(images: PlanImage[]): PlanPhoto[] {
+  return images.flatMap((image) =>
+    image.key ? [{ id: `existing-${image.id}`, uri: image.url, width: 0, height: 0, status: 'uploaded' as const, key: image.key }] : [],
+  );
+}
+
 /**
- * Ảnh của form tạo plan (M-05). Ảnh được upload ngay khi chọn, nên lúc bấm Đăng thường đã xong.
+ * Ảnh của form tạo / sửa plan (M-05, F-14). Ảnh được upload ngay khi chọn, nên lúc bấm Đăng thường đã xong.
  * Thứ tự mảng là thứ tự hiển thị; ảnh đầu là thumbnail.
+ * `initial`: ảnh đang có của plan khi sửa; chỉ đọc ở lần render đầu.
  */
-export function usePlanPhotos() {
-  const [photos, setPhotos] = useState<PlanPhoto[]>([]);
+export function usePlanPhotos(initial: PlanImage[] = []) {
+  const [photos, setPhotos] = useState<PlanPhoto[]>(() => fromExisting(initial));
 
   const update = (id: string, patch: Partial<PlanPhoto>) =>
     setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, ...patch } : photo)));

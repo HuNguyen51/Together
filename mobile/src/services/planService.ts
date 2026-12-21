@@ -1,10 +1,13 @@
 import type {
+  CancelPlanRequest,
   CreatePlanRequest,
   MyPlansResponse,
+  MyPlansTime,
   Plan,
   PlanCategory,
   PlanDetail,
   PlanListResponse,
+  UpdatePlanRequest,
   UploadedImage,
 } from '@/types/plan';
 
@@ -26,15 +29,32 @@ export async function getPlans(params: GetPlansParams = {}): Promise<PlanListRes
   };
 }
 
+/** Mảng có thể thiếu nếu server cũ hơn app: luôn trả mảng để màn hình không crash. */
+function normalizeDetail(data: PlanDetail): PlanDetail {
+  return {
+    ...data,
+    images: data.images ?? [],
+    members: data.members ?? [],
+    pendingCount: data.pendingCount ?? 0,
+  };
+}
+
 /** GET /plans/:id — chi tiết một buổi, kèm thành viên và vai trò của tôi. */
 export async function getPlan(id: string): Promise<PlanDetail> {
   const response = await api.get<PlanDetail>(`/plans/${encodeURIComponent(id)}`);
-  return {
-    ...response.data,
-    images: response.data.images ?? [],
-    members: response.data.members ?? [],
-    pendingCount: response.data.pendingCount ?? 0,
-  };
+  return normalizeDetail(response.data);
+}
+
+/** PATCH /plans/:id — host sửa buổi (chỉ gửi trường đã đổi), trả về chi tiết sau khi sửa. */
+export async function updatePlan(id: string, body: UpdatePlanRequest): Promise<PlanDetail> {
+  const response = await api.patch<PlanDetail>(`/plans/${encodeURIComponent(id)}`, body);
+  return normalizeDetail(response.data);
+}
+
+/** POST /plans/:id/cancel — host huỷ buổi (không hoàn tác), trả về chi tiết với status CANCELLED. */
+export async function cancelPlan(id: string, body: CancelPlanRequest): Promise<PlanDetail> {
+  const response = await api.post<PlanDetail>(`/plans/${encodeURIComponent(id)}/cancel`, body);
+  return normalizeDetail(response.data);
 }
 
 /** POST /plans — tạo buổi mới, trả về bài vừa tạo (dạng phần tử danh sách). */
@@ -43,9 +63,12 @@ export async function createPlan(body: CreatePlanRequest): Promise<Plan> {
   return response.data;
 }
 
-/** GET /me/plans — Buổi của tôi: đã tạo, đã tham gia, đang chờ duyệt. */
-export async function getMyPlans(): Promise<MyPlansResponse> {
-  const response = await api.get<MyPlansResponse>('/me/plans');
+/**
+ * GET /me/plans — Buổi của tôi: đã tạo, đã tham gia, đang chờ duyệt.
+ * `time` lọc cả ba nhóm (sắp tới: gần nhất trước; đã qua: mới nhất trước). Không truyền = tất cả.
+ */
+export async function getMyPlans(time?: MyPlansTime): Promise<MyPlansResponse> {
+  const response = await api.get<MyPlansResponse>('/me/plans', { params: time ? { time } : undefined });
   const data = response.data as Partial<MyPlansResponse> | undefined;
   return {
     hosting: Array.isArray(data?.hosting) ? data.hosting : [],

@@ -95,6 +95,42 @@ function RootNavigator() {
             headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
           }}
         />
+        {/* Huỷ buổi (F-14): sheet native như sheet xin tham gia; vuốt xuống = giữ lại buổi. */}
+        <Stack.Screen
+          name="plans/[id]/cancel"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.75, 0.95],
+            sheetGrabberVisible: true,
+            headerShown: false,
+            contentStyle: { backgroundColor: Colors.background },
+          }}
+        />
+        {/* Sửa buổi (F-14): sheet native giống M-05. Còn thay đổi chưa lưu thì edit.tsx hỏi lại trước khi đóng. */}
+        <Stack.Screen
+          name="plans/[id]/edit"
+          options={{
+            presentation: 'modal',
+            headerShown: true,
+            title: Strings.editPlan.title,
+            headerTintColor: Colors.text,
+            headerStyle: { backgroundColor: Colors.background },
+            headerTitleStyle: { color: Colors.text },
+          }}
+        />
+        {/* Tài khoản & cài đặt: mở khi bấm avatar ở tab Hồ sơ. Header native chỉ có nút quay lại
+            (iOS trong suốt, iOS 26 tự vẽ Liquid Glass; Android header đặc để không đè nội dung). */}
+        <Stack.Screen
+          name="account"
+          options={{
+            headerShown: true,
+            headerTransparent: Platform.OS === 'ios',
+            title: '',
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: Colors.text,
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
+          }}
+        />
         {/* M-05: sheet native, vuốt xuống để đóng. */}
         <Stack.Screen
           name="plans/new"

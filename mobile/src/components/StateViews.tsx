@@ -37,11 +37,12 @@ export function ErrorView({ message, onRetry, title = Strings.states.errorTitle 
   );
 }
 
-export function EmptyView({ title, hint }: { title: string; hint: string }) {
+/** `hintColor`: màu câu gợi ý khi đặt trên phông nền (mặc định `textMuted`, chỉ hợp nền tối). */
+export function EmptyView({ title, hint, hintColor }: { title: string; hint: string; hintColor?: string }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.hint}>{hint}</Text>
+      <Text style={[styles.hint, hintColor !== undefined && { color: hintColor }]}>{hint}</Text>
     </View>
   );
 }

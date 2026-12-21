@@ -1,8 +1,9 @@
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
-import { Colors, FontSize, Motion, Radius, Spacing } from '@/constants/theme';
+import { FontSize, Motion, Radius, Spacing } from '@/constants/theme';
 
+import { AccentGlass, useAccentGlassContentColor } from './AccentGlass';
 import { PressableScale } from './PressableScale';
 
 type Props = {
@@ -12,24 +13,27 @@ type Props = {
   loading?: boolean;
 };
 
-/** Nút chính (màu lime). Mỗi màn hình chỉ có đúng một nút này. */
+/** Nút chính: Liquid Glass nhuộm lime (xem AccentGlass). Mỗi màn hình chỉ có đúng một nút này. */
 export function PrimaryButton({ label, onPress, disabled = false, loading = false }: Props) {
+  const contentColor = useAccentGlassContentColor();
   return (
     <PressableScale
-      style={[styles.button, disabled && styles.disabled]}
+      style={disabled && styles.disabled}
       to={Motion.pressScaleLarge}
       disabled={disabled || loading}
       onPress={onPress}>
-      <Text style={styles.label}>{label}</Text>
-      {loading ? (
-        <ActivityIndicator color={Colors.onAccent} size="small" />
-      ) : (
-        <SymbolView
-          name={{ ios: 'arrow.right', android: 'arrow_forward' }}
-          tintColor={Colors.onAccent}
-          size={16}
-        />
-      )}
+      <AccentGlass style={styles.button}>
+        <Text style={[styles.label, { color: contentColor }]}>{label}</Text>
+        {loading ? (
+          <ActivityIndicator color={contentColor} size="small" />
+        ) : (
+          <SymbolView
+            name={{ ios: 'arrow.right', android: 'arrow_forward' }}
+            tintColor={contentColor}
+            size={16}
+          />
+        )}
+      </AccentGlass>
     </PressableScale>
   );
 }
@@ -40,7 +44,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
-    backgroundColor: Colors.accent,
     borderRadius: Radius.pill,
     paddingVertical: Spacing.lg + 2,
   },
@@ -48,7 +51,6 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   label: {
-    color: Colors.onAccent,
     fontSize: FontSize.button,
     fontWeight: '700',
   },

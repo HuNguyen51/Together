@@ -1,8 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeywordSearchField } from '@/components/KeywordSearchField';
+import { MyPlansFilterBar } from '@/components/MyPlansFilterBar';
 import { PlanRow } from '@/components/PlanRow';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
@@ -10,33 +13,47 @@ import { Colors, FontSize, Layout, Spacing, Typography } from '@/constants/theme
 import { useMyPlans } from '@/hooks/useMyPlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { QueryKeys } from '@/hooks/queryKeys';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
-import type { Plan } from '@/types/plan';
+import type { MyPlansGroup, MyPlansTime, Plan } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
 
-type Section = { key: string; title: string; data: Plan[]; chat: boolean };
+const GROUPS: { key: MyPlansGroup; label: string }[] = [
+  { key: 'hosting', label: Strings.myPlans.filterHosting },
+  { key: 'joined', label: Strings.myPlans.filterJoined },
+  { key: 'pending', label: Strings.myPlans.filterPending },
+];
+
+const TIMES: { key: MyPlansTime; label: string }[] = [
+  { key: 'upcoming', label: Strings.myPlans.filterUpcoming },
+  { key: 'past', label: Strings.myPlans.filterPast },
+];
 
 /**
- * M-06 Buổi của tôi: 3 nhóm Tôi tạo · Tôi tham gia · Đang chờ duyệt (`GET /me/plans`).
- * Nhóm rỗng thì ẩn; cả ba rỗng thì hiện trạng thái rỗng. Bấm một dòng mở M-04;
- * nút chat tròn ở cuối dòng (Tôi tạo, Tôi tham gia) mở thẳng M-08.
+ * M-06 Buổi của tôi (`GET /me/plans?time=`).
+ * Trên cùng: ô tìm từ khoá (tạm chưa lọc), rồi bộ lọc native (MyPlansFilterBar):
+ * - Nhóm: thanh phân đoạn Tôi tạo · Tham gia · Chờ duyệt — luôn chọn đúng một, có số buổi; đổi nhóm không gọi
+ *   lại API vì một lần gọi đã trả đủ ba nhóm.
+ * - Thời gian: menu Mọi lúc · Sắp tới · Đã qua; lọc ở server.
+ * Bấm ảnh mở M-04; bấm phần còn lại của thẻ vào chat (Tôi tạo, Tham gia), còn lại mở M-04 (xem PlanRow).
+ * Nền là phông nền người dùng chọn ở tab Hồ sơ; thẻ, ô tìm đổi tông theo (`tone`).
  */
 export default function MyPlansScreen() {
-  const myPlansQuery = useMyPlans();
+  const [group, setGroup] = useState<MyPlansGroup>('hosting');
+  const [time, setTime] = useState<MyPlansTime | null>(null);
+  // TODO(tìm kiếm): ô từ khoá mới đặt chỗ, chưa lọc. Khi backend có `q` cho /me/plans thì truyền vào useMyPlans.
+  const [keyword, setKeyword] = useState('');
+  const { theme } = useBackgroundTheme();
+
+  const myPlansQuery = useMyPlans(time);
   // Mở lại tab thì tải lại: host có thể vừa duyệt mình ở máy khác.
-  useRefetchOnFocus(QueryKeys.myPlans);
+  useRefetchOnFocus(QueryKeys.myPlansByTime(time));
   const pull = usePullToRefresh(myPlansQuery.refetch);
 
-  const sections = useMemo<Section[]>(() => {
-    const data = myPlansQuery.data;
-    if (!data) return [];
-    return [
-      // Chỉ buổi mình tạo / đã được duyệt mới có chat (R-05).
-      { key: 'hosting', title: Strings.myPlans.hosting, data: data.hosting, chat: true },
-      { key: 'joined', title: Strings.myPlans.joined, data: data.joined, chat: true },
-      { key: 'pending', title: Strings.myPlans.pending, data: data.pending, chat: false },
-    ].filter((section) => section.data.length > 0);
-  }, [myPlansQuery.data]);
+  const data = myPlansQuery.data;
+  const plans = data ? data[group] : [];
+  // Chỉ buổi mình tạo / đã được duyệt mới có chat (R-05).
+  const canChat = group !== 'pending';
 
   const openPlan = useCallback((plan: Plan) => {
     router.push({ pathname: '/plans/[id]', params: { id: plan.id } });
@@ -58,42 +75,61 @@ export default function MyPlansScreen() {
         />
       );
     }
-    return <EmptyView title={Strings.myPlans.emptyTitle} hint={Strings.myPlans.emptyHint} />;
+    const nothingAtAll = time === null && data && GROUPS.every(({ key }) => data[key].length === 0);
+    return nothingAtAll ? (
+      <EmptyView title={Strings.myPlans.emptyTitle} hint={Strings.myPlans.emptyHint} />
+    ) : (
+      <EmptyView title={Strings.myPlans.emptyFilteredTitle} hint={Strings.myPlans.emptyFilteredHint} />
+    );
   };
 
-  return (
-    <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-      <SectionList
-        sections={sections}
-        keyExtractor={(plan, index) => `${plan.id}-${index}`}
-        renderItem={({ item, section }) => (
-          <PlanRow plan={item} onPress={openPlan} onChatPress={section.chat ? openChat : undefined} />
-        )}
-        renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionTitle}>
-            {section.title} · {section.data.length}
-          </Text>
-        )}
-        ListHeaderComponent={
-          <View style={styles.titleBlock}>
-            <Text style={styles.eyebrow}>{Strings.myPlans.eyebrow}</Text>
-            <Text style={styles.title}>{Strings.myPlans.title}</Text>
-          </View>
-        }
-        ListEmptyComponent={renderEmpty}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={pull.refreshing}
-            onRefresh={pull.onRefresh}
-            tintColor={Colors.textSecondary}
-          />
-        }
+  // Truyền phần tử (không phải component) để ô nhập không bị dựng lại và mất bàn phím khi gõ.
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.titleBlock}>
+        <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>{Strings.myPlans.eyebrow}</Text>
+        <Text style={styles.title}>{Strings.myPlans.title}</Text>
+      </View>
+      <KeywordSearchField
+        value={keyword}
+        onChangeText={setKeyword}
+        placeholder={Strings.myPlans.searchPlaceholder}
+        tone={theme}
       />
-    </SafeAreaView>
+      <MyPlansFilterBar
+        groups={GROUPS.map(({ key, label }) => ({ key, label, count: data?.[key].length }))}
+        group={group}
+        onGroupChange={setGroup}
+        times={TIMES}
+        time={time}
+        onTimeChange={setTime}
+      />
+    </View>
+  );
+
+  return (
+    <View style={styles.root}>
+      <LinearGradient colors={theme.gradient} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <FlatList
+          data={plans}
+          keyExtractor={(plan) => plan.id}
+          renderItem={({ item }) => (
+            <PlanRow plan={item} onPress={openPlan} onChatPress={canChat ? openChat : undefined} tone={theme} />
+          )}
+          ListHeaderComponent={header}
+          ListEmptyComponent={renderEmpty}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={
+            <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />
+          }
+        />
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -102,14 +138,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  safe: {
+    flex: 1,
+  },
+  // Lề ngang hẹp hơn chuẩn Spacing.xl (24) của app để thẻ và chip rộng gần sát mép, theo mẫu Hưng gửi.
   content: {
-    paddingHorizontal: Spacing.xl,
+    paddingHorizontal: Spacing.md,
     paddingTop: Spacing.lg,
     paddingBottom: Layout.tabBarClearance,
   },
+  header: {
+    gap: Spacing.lg,
+    marginBottom: Spacing.xl,
+  },
   titleBlock: {
     gap: Spacing.sm,
-    marginBottom: Spacing.sm,
   },
   eyebrow: {
     ...Typography.eyebrow,
@@ -121,12 +164,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -1.4,
   },
-  sectionTitle: {
-    ...Typography.eyebrow,
-    marginTop: Spacing.xl,
-    marginBottom: Spacing.md,
-  },
+  // Thẻ không có khung nền; khoảng cách vừa đủ để tách các buổi mà danh sách vẫn gọn.
   separator: {
-    height: Spacing.sm,
+    height: Spacing.md,
   },
 });

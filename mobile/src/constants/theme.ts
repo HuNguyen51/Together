@@ -12,7 +12,6 @@ export const Colors = {
   border: 'rgba(255, 255, 255, 0.08)',
   borderStrong: 'rgba(255, 255, 255, 0.16)',
   glass: 'rgba(255, 255, 255, 0.12)',
-  glassTag: 'rgba(255, 255, 255, 0.10)',
   text: '#FFFFFF',
   textSecondary: '#9AA1AA',
   textMuted: '#666D76',
@@ -90,9 +89,6 @@ export const Motion = {
   pressScaleLarge: 0.98,
   pressSpring: { damping: 18, stiffness: 260 },
   enterScreen: 420,
-  enterItem: 320,
-  enterStagger: 60,
-  maxStaggerItems: 6,
 } as const;
 
 /**
