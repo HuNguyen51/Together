@@ -24,6 +24,7 @@ REST + JSON. Tiền tố: `/api`. Mọi thời gian là chuỗi ISO 8601 (UTC).
 | 409 | `PLAN_CLOSED` | Plan đã huỷ hoặc đã qua giờ (R-06, R-07) |
 | 409 | `CANNOT_JOIN_OWN_PLAN` | Host tự xin vào plan của mình (R-01) |
 | 409 | `REQUEST_NOT_PENDING` | Host duyệt/từ chối yêu cầu không còn ở `PENDING` |
+| 409 | `CAPACITY_BELOW_MEMBERS` | Host sửa số chỗ thấp hơn số thành viên đã duyệt (F-14) |
 | 413 | `FILE_TOO_LARGE` | Ảnh upload lớn hơn 5 MB |
 
 ## 2. Danh sách endpoint
@@ -42,9 +43,9 @@ Cột **Bước** chỉ bước trong [06 — Lộ trình](06-roadmap.md) làm e
 | 3 | `GET` | `/api/plans/:id` | 🔒 | Chi tiết plan |
 | F-16 | `POST` | `/api/plan-images` | 🔒 | Upload 1 ảnh plan (multipart) → `{ key, url }` |
 | F-16 | `GET` | `/uploads/:key` | | File ảnh (link mà API trả về; không có tiền tố `/api`) |
-| 6 | `PATCH` | `/api/plans/:id` | 🔒 | Host sửa plan |
-| 6 | `POST` | `/api/plans/:id/cancel` | 🔒 | Host huỷ plan |
-| 4 | `GET` | `/api/me/plans` | 🔒 | Buổi của tôi (đã tạo + đã tham gia) |
+| 6 ✅ | `PATCH` | `/api/plans/:id` | 🔒 | Host sửa plan (F-14) |
+| 6 ✅ | `POST` | `/api/plans/:id/cancel` | 🔒 | Host huỷ plan (F-14) |
+| 4 | `GET` | `/api/me/plans` | 🔒 | Buổi của tôi (đã tạo + đã tham gia + đang chờ). Query `time=upcoming\|past` (không bắt buộc) |
 | 4 | `POST` | `/api/plans/:id/join-requests` | 🔒 | Gửi yêu cầu tham gia |
 | 4 | `GET` | `/api/plans/:id/join-requests` | 🔒 | Host xem yêu cầu |
 | 4 | `POST` | `/api/join-requests/:id/approve` | 🔒 | Host duyệt |
@@ -140,7 +141,7 @@ Như phần tử danh sách, thêm:
 {
   "description": "…",
   "images": [
-    { "id": "…", "url": "http://192.168.1.10:3000/uploads/plans/…/….jpg" }
+    { "id": "…", "key": "plans/…/….jpg", "url": "http://192.168.1.10:3000/uploads/plans/…/….jpg" }
   ],
   "members": [ { "id": "…", "displayName": "Bình", "avatarUrl": null } ],
   "myRole": "HOST | MEMBER | PENDING | NONE",
@@ -149,8 +150,60 @@ Như phần tử danh sách, thêm:
 }
 ```
 `thumbnailUrl` (trong danh sách và chi tiết) là `images[0].url`, hoặc `null` nếu `images` rỗng.
+`images[].key` chỉ dùng khi host sửa plan: gửi lại key trong `imageKeys` để giữ ảnh đó (xem [Sửa plan](#sửa-plan--patch-apiplansid-f-14)).
 `pendingCount` là số yêu cầu đang chờ, chỉ có nghĩa khi `myRole = HOST` (còn lại là `0`).
 `myRole` giúp màn chi tiết biết hiện nút nào (xin tham gia / đang chờ / vào chat / quản lý).
+
+### Sửa plan — `PATCH /api/plans/:id` 🔒 (F-14)
+Chỉ host. Gửi **trường nào thì sửa trường đó**; trường vắng mặt hoặc `null` giữ nguyên.
+
+| Trường | Quy tắc |
+|---|---|
+| `title`, `category`, `area`, `capacity` | Như lúc tạo (tiêu đề 1–100 ký tự, danh mục cố định, khu vực 1–100, số chỗ 1–20) |
+| `description` | `""` = xoá mô tả |
+| `address`, `startAt` | `""` = xoá; chỉ xoá được với plan `OPEN` (plan `SCHEDULED` luôn cần cả hai). `startAt` mới phải ở tương lai |
+| `imageKeys` | Danh sách ảnh **mới đầy đủ**, theo thứ tự, phần tử đầu là thumbnail. Giữ ảnh cũ = gửi lại `images[].key` của nó; ảnh mới = key từ `POST /api/plan-images`. `[]` = bỏ hết ảnh. Không gửi = giữ nguyên ảnh |
+| `kind` | **Không sửa được** (bị bỏ qua). Muốn đổi loại thì huỷ rồi tạo bài mới |
+
+```json
+// request — đổi giờ + địa điểm
+{ "startAt": "2026-12-24T12:30:00Z", "address": "9 Pasteur, Q1" }
+// 200 → chi tiết plan sau khi sửa (cùng dạng GET /api/plans/:id)
+```
+
+Quy tắc khi lưu (một transaction, khoá dòng plan `FOR UPDATE` như lúc duyệt, nên không chạy đua với duyệt yêu cầu):
+- Plan đã huỷ hoặc đã qua giờ → `409 PLAN_CLOSED` (R-07).
+- `capacity` < số thành viên đã duyệt → `409 CAPACITY_BELOW_MEMBERS`. Không tự đuổi ai ra.
+- `status` tính lại theo số chỗ mới: đủ người → `FULL`, còn chỗ → `OPEN` (R-04). Ví dụ plan `FULL` 2/2, tăng lên 3 chỗ → `OPEN`.
+- Nếu **giờ hoặc nơi gặp** (`startAt`, `address`, `area`) thật sự đổi và plan có thành viên, server lưu thêm một tin của host vào chat:
+  `📌 Buổi vừa đổi giờ / địa điểm / giờ và địa điểm. Mọi người xem lại chi tiết nhé.` (demo chưa có push, chat là nơi thành viên thấy). Đổi chữ khác (tiêu đề, mô tả, ảnh, số chỗ) thì không báo.
+- Ảnh cũ bị bỏ không bị xoá file (dọn ảnh thừa để sau demo).
+
+Lỗi: `400 VALIDATION_ERROR`, `403 FORBIDDEN` (không phải host), `404 NOT_FOUND`, `409 PLAN_CLOSED`, `409 CAPACITY_BELOW_MEMBERS`.
+
+### Huỷ plan — `POST /api/plans/:id/cancel` 🔒 (F-14)
+Chỉ host. Huỷ là **không hoàn tác** (không có "mở lại").
+```json
+{ "reason": "Trời mưa to quá" }   // body không bắt buộc, lý do ≤ 300 ký tự
+// 200 → chi tiết plan, "status": "CANCELLED"
+```
+Sau khi huỷ:
+- Plan biến khỏi Khám phá, không nhận yêu cầu mới, không duyệt được yêu cầu đang chờ, không ai gửi tin mới (`409 PLAN_CLOSED`, R-07).
+- Thành viên và người đang chờ **vẫn thấy** plan trong Buổi của tôi (`joined` / `pending`) với `status: "CANCELLED"`, để biết buổi đã huỷ thay vì bài tự nhiên biến mất. Thành viên vẫn đọc được chat.
+- Nếu có thành viên, server lưu một tin của host vào chat: `❌ Buổi này đã bị huỷ.` kèm dòng `Lý do: …` nếu có.
+
+Lỗi: `400 VALIDATION_ERROR` (lý do > 300 ký tự, JSON hỏng), `403 FORBIDDEN`, `404 NOT_FOUND`, `409 PLAN_CLOSED` (đã huỷ rồi, hoặc đã qua giờ).
+
+Kết quả gọi thật: `backend/docs/api-calls-sua-huy.md`.
+
+```ts
+// gợi ý kiểu cho mobile/src/types
+type UpdatePlanRequest = Partial<{
+  title: string; description: string; category: PlanCategory; area: string;
+  address: string; startAt: string; capacity: number; imageKeys: string[];
+}>;
+type CancelPlanRequest = { reason?: string };
+```
 
 ### Gửi yêu cầu — `POST /api/plans/:id/join-requests`
 ```json
@@ -235,6 +288,17 @@ type MessageList = { items: Message[] };
 { "hosting": [ /* plan tôi tạo */ ], "joined": [ /* plan tôi là thành viên */ ], "pending": [ /* đang chờ duyệt */ ] }
 ```
 
+Query `time` (không bắt buộc, không phân biệt hoa thường) lọc **cả ba nhóm** theo thời gian:
+
+| `time` | Giữ plan nào | Thứ tự mỗi nhóm |
+|---|---|---|
+| (bỏ trống) | Tất cả, như cũ | Mới nhất trước |
+| `upcoming` | Chưa huỷ **và** chưa qua giờ. Plan `OPEN` (không có giờ) luôn ở đây trừ khi bị huỷ | Buổi có giờ, sớm nhất trước; rồi tới buổi không giờ, mới tạo trước |
+| `past` | Đã huỷ **hoặc** có lịch mà giờ bắt đầu đã qua (R-06) | Mới nhất trước |
+| giá trị khác | → `400 VALIDATION_ERROR` "time must be upcoming or past" | |
+
+`upcoming` + `past` luôn chia đúng toàn bộ danh sách, không plan nào nằm ở cả hai. Quy tắc nằm ở `domain.Plan.IsOver`. Nhóm rỗng trả `[]`, không phải `null`.
+
 ## 4. Ảnh của plan (F-16)
 
 Hợp đồng cho mobile. Nguyên tắc: **app chỉ gửi file lúc upload, mọi chỗ khác chỉ nhận URL** và đưa thẳng vào component ảnh (`expo-image`). Không cần token để tải ảnh, không tự ghép link.
@@ -276,11 +340,12 @@ Vi phạm → `400 VALIDATION_ERROR`, plan **không** được tạo (plan và �
 | Endpoint | Trường thêm |
 |---|---|
 | `GET /api/plans`, `GET /api/me/plans`, response của `POST /api/plans` | `thumbnailUrl: string \| null` |
-| `GET /api/plans/:id` | `thumbnailUrl` + `images: { id: string, url: string }[]` (theo thứ tự, `[]` nếu không có) |
+| `GET /api/plans/:id` | `thumbnailUrl` + `images: { id: string, key: string, url: string }[]` (theo thứ tự, `[]` nếu không có) |
+| `PATCH /api/plans/:id` | `imageKeys` để thêm / bỏ / đổi thứ tự ảnh của plan đã đăng (xem [Sửa plan](#sửa-plan--patch-apiplansid-f-14)) |
 
 ```ts
 // gợi ý kiểu cho mobile/src/types
-type PlanImage = { id: string; url: string };
+type PlanImage = { id: string; key: string; url: string };
 type Plan = { /* ...các trường cũ... */ thumbnailUrl: string | null };
 type PlanDetail = Plan & { /* ... */ images: PlanImage[] };
 type UploadedImage = { key: string; url: string };
@@ -292,4 +357,4 @@ type UploadedImage = { key: string; url: string };
 - Đổi IP LAN: ảnh vẫn hiện vì link được ghép lại mỗi lần gọi API; chỉ link đã cache trong React Query cũ là còn IP cũ đến lần tải lại kế tiếp.
 
 ### Chưa có trong demo
-Sửa/xoá ảnh của plan đã đăng (làm cùng `PATCH /api/plans/:id` ở bước 6), dọn ảnh upload mà không dùng tới, xoá EXIF ở server.
+Dọn ảnh upload mà không dùng tới (kể cả ảnh bị bỏ khi sửa plan), xoá EXIF ở server.

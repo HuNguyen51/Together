@@ -1,6 +1,6 @@
 # 04 — Màn hình
 
-9 màn hình, 3 tab. Tài liệu này chỉ nói màn hình **có gì** và **đi đâu**, không quy định bố cục hay màu sắc.
+11 màn hình, 3 tab. Tài liệu này chỉ nói màn hình **có gì** và **đi đâu**, không quy định bố cục hay màu sắc.
 
 ## 1. Bản đồ điều hướng
 
@@ -24,7 +24,10 @@ flowchart TD
     T2 --> Create
     Detail --> Requests[M-07 Yêu cầu tham gia]
     Detail --> Chat[M-08 Chat]
+    Detail --> Edit[M-10 Sửa bài đăng]
+    Detail --> Cancel[M-11 Huỷ buổi]
     T2 --> Chat
+    T3 --> Account[M-12 Tài khoản & cài đặt]
 ```
 
 Ba tab là đủ: **Khám phá** (tìm), **Buổi của tôi** (đã tạo / đã tham gia, cũng là lối vào chat), **Hồ sơ**. Không cần tab Tin nhắn riêng cho demo; danh sách chat nằm trong "Buổi của tôi".
@@ -38,12 +41,15 @@ Cột **Bước** = bước trong [06 — Lộ trình](06-roadmap.md).
 | M-01 | Đăng nhập | Ô username, mật khẩu | Đăng nhập; sang Đăng ký | `POST /auth/login` | 2 |
 | M-02 | Đăng ký | Username, mật khẩu, tên hiển thị | Đăng ký; quay lại Đăng nhập | `POST /auth/register` | 2 |
 | M-03 | Khám phá | Danh sách thẻ bài đăng. Mỗi thẻ: nền là **thumbnail** nếu có (phủ gradient trong suốt → đen ở chân thẻ để chữ dễ đọc); không có ảnh thì giữ nền gradient màu như hiện tại. Trên thẻ: nhãn loại (Có lịch / Tìm bạn), tiêu đề, danh mục, khu vực, giờ (nếu có), "còn X chỗ", tên host. Ô tìm kiếm + bộ lọc khu vực/danh mục ở trên (bước 6). Kéo để tải lại. Nút "+" tạo bài: trên iOS 26 là nút tròn Liquid Glass tách riêng cạnh thanh tab native; iOS cũ / Android là nút glass nổi trên màn | Mở chi tiết; tạo bài | `GET /plans` | 3 |
-| M-04 | Chi tiết bài đăng | Phía trên: **băng ảnh vuốt trái/phải** hiện đủ ảnh của plan (có chỉ báo trang); không có ảnh thì giữ đầu trang như hiện tại. Toàn bộ thông tin, địa chỉ, host, danh sách thành viên. **Nút chính thay đổi theo `myRole`**: `NONE` → "Xin tham gia" (mở ô nhập lời nhắn); `PENDING` → "Đang chờ duyệt"; `MEMBER` → "Vào chat"; `HOST` → "Xem yêu cầu (n)" + "Vào chat" | Xin tham gia; vào chat; xem yêu cầu | `GET /plans/:id`, `POST /plans/:id/join-requests` | 3, 4 |
+| M-04 | Chi tiết bài đăng | Phía trên: **băng ảnh vuốt trái/phải** hiện đủ ảnh của plan (có chỉ báo trang); không có ảnh thì giữ đầu trang như hiện tại. Toàn bộ thông tin, địa chỉ, host, danh sách thành viên. **Nút chính thay đổi theo `myRole`**: `NONE` → "Xin tham gia" (mở ô nhập lời nhắn); `PENDING` → "Đang chờ duyệt"; `MEMBER` → "Vào chat"; `HOST` → "Xem yêu cầu (n)" + "Vào chat" + "Sửa buổi", cuối trang có nút đỏ "Huỷ buổi này" (xa các nút thường dùng để khó bấm nhầm). Buổi đã huỷ / đã qua: hiện thông báo đóng, host và thành viên còn nút "Xem lại chat"; người đang chờ thấy "Buổi này đã bị huỷ" thay vì "Đang chờ duyệt"; pill trên bìa thêm "ĐÃ HUỶ" | Xin tham gia; vào chat; xem yêu cầu; sửa; huỷ | `GET /plans/:id`, `POST /plans/:id/join-requests` | 3, 4 |
 | M-05 | Tạo bài đăng | Chọn loại trước (Có lịch / Tìm bạn). Rồi: tiêu đề, mô tả, danh mục, khu vực, địa chỉ + ngày giờ (chỉ khi Có lịch), số người cần. **Ảnh (không bắt buộc, tối đa 10)**: chọn từ thư viện, xem trước, xoá, ảnh đầu là thumbnail | Đăng → mở M-04 của bài vừa tạo | `POST /plans` | 3 |
-| M-06 | Buổi của tôi | 3 nhóm: Tôi tạo · Tôi tham gia · Đang chờ duyệt | Mở chi tiết; mở chat | `GET /me/plans` | 4 |
+| M-06 | Buổi của tôi | Ô tìm theo từ khoá (tạm chưa hoạt động). Thanh phân đoạn native 3 nhóm Tôi tạo · Tham gia · Chờ duyệt (chọn một, có số lượng) + nút menu thời gian Mọi lúc · Sắp tới · Đã qua. Danh sách thẻ không khung: ảnh bên trái; bên phải tiêu đề, khu vực, hàng 👤 số người (vd. 2/4) · 🕘 giờ + ngày, buổi kết thúc thì ảnh tối + chữ mờ (đã huỷ thêm gạch ngang tiêu đề), không có nhãn | Đổi bộ lọc. Bấm ảnh → M-04. Bấm phần còn lại → M-08 nếu đã ở trong buổi (Tôi tạo, Tham gia), chưa thì M-04. Chi tiết: [08 — Hướng dẫn](08-user-guide.md) | `GET /me/plans?time=upcoming\|past` | 4, 6 |
 | M-07 | Yêu cầu tham gia | (Chỉ host) Danh sách người xin vào: tên, lời nhắn | Duyệt / Từ chối | `GET /plans/:id/join-requests`, `approve`, `decline` | 4 |
 | M-08 | Chat | Tin nhắn của plan, ô nhập. Tự tải tin mới mỗi 3–5 giây khi đang mở màn | Gửi tin | `GET/POST /plans/:id/messages` | 5 |
-| M-09 | Hồ sơ | Bố cục kiểu trang cá nhân: avatar + 3 số liệu (đã tạo · đã tham gia · đang chờ), tên, username, giới thiệu, nút sửa hồ sơ, menu có đăng xuất, khu ảnh cá nhân (tạm "Chưa thêm ảnh") | Đăng xuất; sửa | `GET /me`, `GET /me/plans`, `PATCH /me` (bước 6) | 2, 6 |
+| M-10 | Sửa bài đăng | (Chỉ host, buổi chưa huỷ / chưa qua giờ) Sheet dùng chung form với M-05, điền sẵn dữ liệu cũ, ảnh cũ giữ nguyên thứ tự. Loại bài khoá (ghi rõ: muốn đổi thì huỷ rồi tạo bài mới). Số chỗ không giảm dưới số thành viên, có dòng giải thích. Có thành viên thì nhắc "đổi giờ / địa điểm sẽ báo vào nhóm chat". Nút lưu tắt khi chưa đổi gì; đóng sheet khi còn thay đổi chưa lưu thì hỏi "Bỏ các thay đổi?". Bấm Lưu thì hỏi "Lưu thay đổi?" (Xem lại / Lưu) trước khi gửi; có thành viên và đổi giờ/địa điểm thì câu hỏi nói rõ sẽ báo vào nhóm chat | Lưu (chỉ gửi trường đã đổi) → về M-04 | `PATCH /plans/:id`, `POST /plan-images` | 6 |
+| M-11 | Huỷ buổi | (Chỉ host) Sheet xác nhận: tên buổi, ai sẽ được báo (số thành viên, số yêu cầu đang chờ), "buổi sẽ ẩn khỏi Khám phá và không mở lại được", ô lý do không bắt buộc (≤ 300 ký tự). Nút đỏ "Huỷ buổi" + nút "Giữ lại buổi"; vuốt xuống = giữ lại | Huỷ → về M-04 (hiện Đã huỷ) | `POST /plans/:id/cancel` | 6 |
+| M-09 | Hồ sơ | Tên lớn + avatar viền trắng, giới thiệu, 3 thẻ số liệu (đã tạo · đã đi · đang chờ), hàng chọn phông nền (preset + tự tạo, lưu trên máy, đổi tông màu trang), bảng ảnh (tạm trống) | Đổi phông nền; bấm avatar → Tài khoản | `GET /me`, `GET /me/plans` | 2, 6 |
+| M-12 | Tài khoản & cài đặt | Avatar, tên, nút sửa hồ sơ; khối Cài đặt thu gọn được; Đăng xuất. Dùng chung phông nền với M-09 | Sửa hồ sơ (sắp có); Đăng xuất | `GET /me`, `PATCH /me` (sau) | 6 |
 
 ## 3. Trạng thái màn hình cần có
 

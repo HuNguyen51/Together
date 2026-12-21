@@ -98,7 +98,7 @@ Kịch bản demo 3 phút với 2 điện thoại:
 ## Bước 6 — Hoàn thiện (sau demo, làm theo thứ tự nào cũng được)
 
 - [ ] Lọc theo khu vực / danh mục / loại, tìm theo từ khoá (F-12).
-- [ ] Sửa / huỷ bài (F-14).
+- [x] Sửa / huỷ bài (F-14). API `PATCH /plans/:id`, `POST /plans/:id/cancel` ([03](03-api.md#sửa-plan--patch-apiplansid-f-14)), kết quả gọi thật ở `backend/docs/api-calls-sua-huy.md` (75/75 đạt, gồm thử duyệt người cuối và giảm số chỗ cùng lúc). App: M-10 Sửa (form chung với M-05), M-11 sheet xác nhận huỷ, M-04 hiện trạng thái đã huỷ. App mới kiểm bằng `tsc`, `eslint`, `expo export`; còn cần thử trên 2 máy: A sửa giờ → B thấy tin báo trong chat; A huỷ → B thấy "Đã huỷ" ở Buổi của tôi và không gửi tin được.
 - [ ] Rút yêu cầu, rời khỏi buổi (F-22).
 - [ ] Sửa hồ sơ, ảnh đại diện bằng URL (F-04).
 - [ ] Danh sách chat (F-31).

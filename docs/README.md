@@ -39,6 +39,8 @@ Together là app điện thoại giúp mọi người **đi chơi cùng nhau**. 
 | 04 | [Màn hình](04-screens.md) | 9 màn hình và điều hướng |
 | 05 | [Kiến trúc & cách chạy](05-architecture.md) | Cấu trúc thư mục, quy ước, cách chạy local |
 | 06 | [Lộ trình làm](06-roadmap.md) | **Đọc cái này trước.** Thứ tự làm để có demo nhanh nhất |
+| 07 | [Ngôn ngữ thiết kế](07-design-language.md) | "Night Glass": tầng nội dung vs kính, màu, chữ, khoảng cách, thành phần, phông nền, fallback |
+| 08 | [Hướng dẫn dùng app](08-user-guide.md) | Thao tác của người dùng trên từng màn (bấm vào đâu thì ra gì), nguồn để viết hướng dẫn trong app |
 
 ## Bản demo rút gọn những gì
 

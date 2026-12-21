@@ -46,7 +46,7 @@ Hai loại dùng **chung một bảng, chung một luồng tham gia và chat**. 
 | F-11 | Danh sách `Plan` đang mở, mới/gần giờ nhất lên trên | M |
 | F-12 | Lọc theo khu vực, theo danh mục; tìm theo từ khoá trong tiêu đề | S |
 | F-13 | Xem chi tiết `Plan`: nội dung, host, số chỗ còn, danh sách thành viên | M |
-| F-14 | Sửa / huỷ `Plan` của mình | S |
+| F-14 | Sửa / huỷ `Plan` của mình (không đổi được loại bài; không giảm số chỗ dưới số người đã duyệt; đổi giờ/địa điểm hoặc huỷ thì báo vào chat) | S ✅ |
 | F-15 | "Buổi của tôi": các `Plan` mình tạo và mình đã tham gia | M |
 | F-16 | Ảnh của `Plan`: host đăng **0–10 ảnh** (địa điểm, không khí, kỷ niệm các lần chơi trước) để thu hút người tham gia. Ảnh đầu tiên luôn là **thumbnail**. Không bắt buộc có ảnh | M |
 
@@ -108,4 +108,5 @@ Chỉ giữ những quy tắc mà thiếu thì dữ liệu sai hoặc demo trôn
 | R-04 | Khi đủ chỗ: `Plan` → `FULL`. Khi có người rời: `FULL` → `OPEN` |
 | R-05 | Chỉ host và thành viên `APPROVED` đọc/gửi được tin nhắn của `Plan` |
 | R-06 | `Plan` loại `SCHEDULED` có `startAt` đã qua thì không hiện trong danh sách và không nhận yêu cầu mới (tính khi đọc, không cần job) |
-| R-07 | Chỉ host được sửa / huỷ `Plan`. `Plan` đã `CANCELLED` không nhận yêu cầu và không gửi được tin nhắn mới |
+| R-07 | Chỉ host được sửa / huỷ `Plan`, và chỉ khi plan chưa huỷ, chưa qua giờ. Huỷ không hoàn tác. `Plan` đã `CANCELLED` không nhận yêu cầu, không duyệt được, không gửi được tin nhắn mới (vẫn đọc được) |
+| R-08 | Sửa `capacity` không được thấp hơn số thành viên đã duyệt; `status` tính lại `OPEN`/`FULL` theo số chỗ mới |

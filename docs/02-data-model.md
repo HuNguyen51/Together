@@ -156,8 +156,8 @@ Nhãn tiếng Việt nằm trong `mobile/src/constants/strings.ts` (mục `categ
 ```mermaid
 stateDiagram-v2
     [*] --> OPEN: tạo
-    OPEN --> FULL: duyệt người cuối cùng
-    FULL --> OPEN: có người rời
+    OPEN --> FULL: duyệt người cuối cùng / host giảm số chỗ
+    FULL --> OPEN: có người rời / host tăng số chỗ
     OPEN --> CANCELLED: host huỷ
     FULL --> CANCELLED: host huỷ
 ```
