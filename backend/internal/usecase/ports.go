@@ -52,6 +52,22 @@ type PlanRepository interface {
 	ListHostedBy(ctx context.Context, userID string) ([]domain.PlanView, error)
 	// ListByRequestStatus trả các plan user có yêu cầu ở trạng thái status, mới nhất trước.
 	ListByRequestStatus(ctx context.Context, userID string, status domain.JoinRequestStatus) ([]domain.PlanView, error)
+	// Change (F-14 sửa / huỷ) mở MỘT transaction: khoá dòng plan (SELECT … FOR UPDATE), đếm thành viên
+	// APPROVED, gọi change rồi lưu thứ nó trả về. Khoá plan để sửa capacity không chạy đua với
+	// việc duyệt yêu cầu (R-03). change trả lỗi → rollback, trả nguyên lỗi đó. Không có plan → domain.ErrNotFound.
+	Change(ctx context.Context, planID string, change func(plan domain.Plan, memberCount int) (PlanChange, error)) error
+}
+
+// PlanChange là thứ cần lưu sau khi use case quyết định sửa / huỷ một plan.
+type PlanChange struct {
+	// Plan mang giá trị mới của các cột sửa được (title, description, category, area, address,
+	// start_at, capacity) và status. id, host_id, kind không bao giờ đổi.
+	Plan domain.Plan
+	// ImageKeys: nil = giữ nguyên ảnh; khác nil = thay toàn bộ ảnh theo đúng thứ tự này ([] = bỏ hết ảnh).
+	ImageKeys *[]string
+	// Notice: nếu khác nil, lưu thêm một tin nhắn của host vào chat của plan trong cùng transaction,
+	// để thành viên biết buổi vừa đổi giờ / địa điểm hoặc vừa bị huỷ (demo chưa có push).
+	Notice *string
 }
 
 type JoinRequestRepository interface {

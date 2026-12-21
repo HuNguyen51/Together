@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"sort"
 	"time"
 	"unicode/utf8"
 
@@ -93,14 +94,26 @@ func (s *JoinService) decide(ctx context.Context, requestID string,
 	return &DecisionResult{Request: st.Request, PlanStatus: st.Plan.Status, MemberCount: st.MemberCount}, nil
 }
 
-// MyPlans là dữ liệu màn "Buổi của tôi" (M-06).
+// MyPlans là dữ liệu màn "Buổi của tôi" (M-06): ba nhóm tôi tạo / tôi tham gia / đang chờ duyệt.
 type MyPlans struct {
 	Hosting []domain.PlanView
 	Joined  []domain.PlanView
 	Pending []domain.PlanView
 }
 
-func (s *JoinService) MyPlans(ctx context.Context, userID string) (*MyPlans, error) {
+// MyPlansInput: Time là giá trị thô của ?time= ("", "upcoming", "past").
+type MyPlansInput struct {
+	Time string
+}
+
+// MyPlans trả ba nhóm plan của userID, lọc theo thời gian nếu có.
+// Lọc ở đây (không ở SQL) để quy tắc "đã qua" chỉ nằm một chỗ: domain.Plan.IsOver.
+// Thứ tự: "sắp tới" gần nhất trước; còn lại giữ thứ tự repo (mới nhất trước).
+func (s *JoinService) MyPlans(ctx context.Context, userID string, in MyPlansInput) (*MyPlans, error) {
+	filter, err := domain.ParsePlanTimeFilter(in.Time)
+	if err != nil {
+		return nil, err
+	}
 	hosting, err := s.plans.ListHostedBy(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -113,5 +126,42 @@ func (s *JoinService) MyPlans(ctx context.Context, userID string) (*MyPlans, err
 	if err != nil {
 		return nil, err
 	}
-	return &MyPlans{Hosting: hosting, Joined: joined, Pending: pending}, nil
+	now := s.now()
+	return &MyPlans{
+		Hosting: filterByTime(hosting, filter, now),
+		Joined:  filterByTime(joined, filter, now),
+		Pending: filterByTime(pending, filter, now),
+	}, nil
+}
+
+// filterByTime luôn trả slice khác nil để JSON ra [] chứ không phải null.
+func filterByTime(views []domain.PlanView, f domain.PlanTimeFilter, now time.Time) []domain.PlanView {
+	out := make([]domain.PlanView, 0, len(views))
+	for _, v := range views {
+		if f.Match(v.Plan, now) {
+			out = append(out, v)
+		}
+	}
+	if f == domain.PlanTimeUpcoming {
+		sort.SliceStable(out, func(i, j int) bool { return upcomingBefore(out[i].Plan, out[j].Plan) })
+	}
+	return out
+}
+
+// upcomingBefore: buổi có giờ đứng trước, giờ sớm hơn trước; buổi OPEN (không giờ) xếp sau, mới tạo trước.
+func upcomingBefore(a, b domain.Plan) bool {
+	aTime, bTime := a.StartAt != nil, b.StartAt != nil
+	switch {
+	case aTime && bTime:
+		if !a.StartAt.Equal(*b.StartAt) {
+			return a.StartAt.Before(*b.StartAt)
+		}
+	case aTime != bTime:
+		return aTime
+	default:
+		if !a.CreatedAt.Equal(b.CreatedAt) {
+			return a.CreatedAt.After(b.CreatedAt)
+		}
+	}
+	return a.ID < b.ID
 }

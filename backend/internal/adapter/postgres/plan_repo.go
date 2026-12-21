@@ -178,3 +178,74 @@ func (r *PlanRepo) ListByRequestStatus(ctx context.Context, userID string, statu
 	}
 	return pgx.CollectRows(rows, scanPlanView)
 }
+
+// Change làm sửa / huỷ plan trong một transaction (F-14):
+//  1. Khoá dòng plan FOR UPDATE — cùng khoá mà JoinRequestRepo.Decide dùng, nên sửa capacity
+//     và duyệt yêu cầu xếp hàng nhau, không ai thấy số thành viên cũ (R-03).
+//  2. Đếm thành viên APPROVED, gọi change (quy tắc nằm ở usecase/domain).
+//  3. Lưu plan; thay ảnh nếu có; lưu tin nhắn báo cho thành viên nếu có.
+func (r *PlanRepo) Change(ctx context.Context, planID string,
+	change func(plan domain.Plan, memberCount int) (usecase.PlanChange, error)) error {
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		var p domain.Plan
+		err := tx.QueryRow(ctx, `
+			SELECT id, host_id, kind, title, description, category, area, address,
+			       start_at, capacity, status, created_at, updated_at
+			FROM plans WHERE id = $1 FOR UPDATE`, planID,
+		).Scan(&p.ID, &p.HostID, &p.Kind, &p.Title, &p.Description, &p.Category, &p.Area, &p.Address,
+			&p.StartAt, &p.Capacity, &p.Status, &p.CreatedAt, &p.UpdatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		var memberCount int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM join_requests WHERE plan_id = $1 AND status = 'APPROVED'`, planID,
+		).Scan(&memberCount); err != nil {
+			return err
+		}
+
+		c, err := change(p, memberCount)
+		if err != nil {
+			return err
+		}
+
+		n := c.Plan
+		if _, err := tx.Exec(ctx, `
+			UPDATE plans SET title = $2, description = $3, category = $4, area = $5, address = $6,
+			                 start_at = $7, capacity = $8, status = $9, updated_at = now()
+			WHERE id = $1`,
+			planID, n.Title, n.Description, n.Category, n.Area, n.Address, n.StartAt, n.Capacity, n.Status,
+		); err != nil {
+			return err
+		}
+
+		if c.ImageKeys != nil {
+			// Xoá rồi ghi lại để position luôn liền mạch 0..n-1 (docs/02 plan_images).
+			// File cũ không bị xoá khỏi kho (dọn ảnh thừa để sau demo).
+			if _, err := tx.Exec(ctx, `DELETE FROM plan_images WHERE plan_id = $1`, planID); err != nil {
+				return err
+			}
+			if len(*c.ImageKeys) > 0 {
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO plan_images (plan_id, position, file_key)
+					SELECT $1, k.n - 1, k.key FROM unnest($2::text[]) WITH ORDINALITY AS k(key, n)`,
+					planID, *c.ImageKeys); err != nil {
+					return err
+				}
+			}
+		}
+
+		if c.Notice != nil {
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO messages (plan_id, sender_id, body) VALUES ($1, $2, $3)`,
+				planID, p.HostID, *c.Notice); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

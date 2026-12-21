@@ -53,6 +53,25 @@ type createPlanRequest struct {
 	ImageKeys []string `json:"imageKeys"`
 }
 
+// updatePlanRequest là body của PATCH /api/plans/{id} (F-14). Trường vắng mặt hoặc null = giữ nguyên.
+// description, address, startAt gửi "" = xoá (startAt / address chỉ xoá được với plan OPEN).
+// imageKeys: [] = bỏ hết ảnh; danh sách = thay toàn bộ ảnh theo thứ tự (giữ ảnh cũ bằng cách gửi lại key của nó).
+type updatePlanRequest struct {
+	Title       *string   `json:"title"`
+	Description *string   `json:"description"`
+	Category    *string   `json:"category"`
+	Area        *string   `json:"area"`
+	Address     *string   `json:"address"`
+	StartAt     *string   `json:"startAt"`
+	Capacity    *int      `json:"capacity"`
+	ImageKeys   *[]string `json:"imageKeys"`
+}
+
+// cancelPlanRequest là body (không bắt buộc) của POST /api/plans/{id}/cancel.
+type cancelPlanRequest struct {
+	Reason *string `json:"reason"`
+}
+
 type planResponse struct {
 	ID          string  `json:"id"`
 	Kind        string  `json:"kind"`
@@ -69,9 +88,11 @@ type planResponse struct {
 	Host         userSummaryResponse `json:"host"`
 }
 
-// planImageResponse: một ảnh của plan. Mobile chỉ cần url để hiển thị.
+// planImageResponse: một ảnh của plan. Mobile dùng url để hiển thị; key để gửi lại trong
+// imageKeys khi host sửa plan mà muốn giữ ảnh này (PATCH /api/plans/{id}).
 type planImageResponse struct {
 	ID  string `json:"id"`
+	Key string `json:"key"`
 	URL string `json:"url"`
 }
 
@@ -130,7 +151,7 @@ func toPlan(v domain.PlanView, urls imageURLs) planResponse {
 func toPlanDetail(d *domain.PlanDetail, urls imageURLs) planDetailResponse {
 	images := make([]planImageResponse, 0, len(d.Images))
 	for _, img := range d.Images {
-		images = append(images, planImageResponse{ID: img.ID, URL: urls(img.FileKey)})
+		images = append(images, planImageResponse{ID: img.ID, Key: img.FileKey, URL: urls(img.FileKey)})
 	}
 	members := make([]userSummaryResponse, 0, len(d.Members))
 	for _, m := range d.Members {

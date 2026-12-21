@@ -160,37 +160,8 @@ func (s *PlanService) Create(ctx context.Context, hostID string, in CreatePlanIn
 		Capacity:    in.Capacity,
 	}
 
-	if !plan.Kind.Valid() {
-		return nil, domain.ValidationError("kind must be SCHEDULED or OPEN")
-	}
-	if n := utf8.RuneCountInString(plan.Title); n < 1 || n > titleMax {
-		return nil, domain.ValidationError("title must be 1-100 characters")
-	}
-	if plan.Description != nil && utf8.RuneCountInString(*plan.Description) > descriptionMax {
-		return nil, domain.ValidationError("description must be at most 1000 characters")
-	}
-	if !plan.Category.Valid() {
-		return nil, domain.ValidationError("unknown category")
-	}
-	if n := utf8.RuneCountInString(plan.Area); n < 1 || n > areaMax {
-		return nil, domain.ValidationError("area must be 1-100 characters")
-	}
-	if plan.Address != nil && utf8.RuneCountInString(*plan.Address) > addressMax {
-		return nil, domain.ValidationError("address must be at most 200 characters")
-	}
-	if plan.Capacity < capacityMin || plan.Capacity > capacityMax {
-		return nil, domain.ValidationError("capacity must be 1-20")
-	}
-	if plan.Kind == domain.PlanKindScheduled {
-		if plan.Address == nil {
-			return nil, domain.ValidationError("address is required for SCHEDULED plans")
-		}
-		if plan.StartAt == nil {
-			return nil, domain.ValidationError("startAt is required for SCHEDULED plans")
-		}
-	}
-	if plan.StartAt != nil && !plan.StartAt.After(s.now()) {
-		return nil, domain.ValidationError("startAt must be in the future")
+	if err := validatePlan(plan, s.now(), true); err != nil {
+		return nil, err
 	}
 
 	if err := s.checkImageKeys(ctx, hostID, in.ImageKeys); err != nil {
@@ -201,6 +172,45 @@ func (s *PlanService) Create(ctx context.Context, hostID string, in CreatePlanIn
 		return nil, err
 	}
 	return s.plans.GetView(ctx, plan.ID)
+}
+
+// validatePlan kiểm tra các trường của plan, dùng chung cho tạo và sửa (docs/02 bảng plans).
+// SCHEDULED bắt buộc address + startAt. checkStart: startAt (nếu có) phải ở tương lai —
+// khi sửa mà không đổi giờ thì bỏ qua, để plan OPEN có giờ cũ đã qua vẫn sửa được chỗ khác.
+func validatePlan(plan *domain.Plan, now time.Time, checkStart bool) error {
+	if !plan.Kind.Valid() {
+		return domain.ValidationError("kind must be SCHEDULED or OPEN")
+	}
+	if n := utf8.RuneCountInString(plan.Title); n < 1 || n > titleMax {
+		return domain.ValidationError("title must be 1-100 characters")
+	}
+	if plan.Description != nil && utf8.RuneCountInString(*plan.Description) > descriptionMax {
+		return domain.ValidationError("description must be at most 1000 characters")
+	}
+	if !plan.Category.Valid() {
+		return domain.ValidationError("unknown category")
+	}
+	if n := utf8.RuneCountInString(plan.Area); n < 1 || n > areaMax {
+		return domain.ValidationError("area must be 1-100 characters")
+	}
+	if plan.Address != nil && utf8.RuneCountInString(*plan.Address) > addressMax {
+		return domain.ValidationError("address must be at most 200 characters")
+	}
+	if plan.Capacity < capacityMin || plan.Capacity > capacityMax {
+		return domain.ValidationError("capacity must be 1-20")
+	}
+	if plan.Kind == domain.PlanKindScheduled {
+		if plan.Address == nil {
+			return domain.ValidationError("address is required for SCHEDULED plans")
+		}
+		if plan.StartAt == nil {
+			return domain.ValidationError("startAt is required for SCHEDULED plans")
+		}
+	}
+	if checkStart && plan.StartAt != nil && !plan.StartAt.After(now) {
+		return domain.ValidationError("startAt must be in the future")
+	}
+	return nil
 }
 
 // checkImageKeys (F-16): tối đa 10 ảnh, không trùng, đúng là ảnh chính host đã upload và file còn tồn tại.

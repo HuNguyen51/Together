@@ -12,17 +12,18 @@ import (
 
 // statusOf đổi mã lỗi nghiệp vụ thành HTTP status (docs/03 §1 Mã lỗi).
 var statusOf = map[domain.ErrorCode]int{
-	domain.CodeValidation:        http.StatusBadRequest,
-	domain.CodeUnauthorized:      http.StatusUnauthorized,
-	domain.CodeForbidden:         http.StatusForbidden,
-	domain.CodeNotFound:          http.StatusNotFound,
-	domain.CodeUsernameTaken:     http.StatusConflict,
-	domain.CodeAlreadyRequested:  http.StatusConflict,
-	domain.CodePlanFull:          http.StatusConflict,
-	domain.CodePlanClosed:        http.StatusConflict,
-	domain.CodeCannotJoinOwnPlan: http.StatusConflict,
-	domain.CodeRequestNotPending: http.StatusConflict,
-	domain.CodeFileTooLarge:      http.StatusRequestEntityTooLarge,
+	domain.CodeValidation:           http.StatusBadRequest,
+	domain.CodeUnauthorized:         http.StatusUnauthorized,
+	domain.CodeForbidden:            http.StatusForbidden,
+	domain.CodeNotFound:             http.StatusNotFound,
+	domain.CodeUsernameTaken:        http.StatusConflict,
+	domain.CodeAlreadyRequested:     http.StatusConflict,
+	domain.CodePlanFull:             http.StatusConflict,
+	domain.CodePlanClosed:           http.StatusConflict,
+	domain.CodeCannotJoinOwnPlan:    http.StatusConflict,
+	domain.CodeRequestNotPending:    http.StatusConflict,
+	domain.CodeFileTooLarge:         http.StatusRequestEntityTooLarge,
+	domain.CodeCapacityBelowMembers: http.StatusConflict,
 }
 
 type errorBody struct {

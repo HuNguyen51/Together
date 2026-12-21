@@ -17,6 +17,51 @@ type fakePlans struct {
 	requests []domain.JoinRequest
 	images   []domain.PlanImage
 	lastList PlanFilter
+	notices  []string // tin nhắn Change lưu vào chat
+	// Dữ liệu "Buổi của tôi": hosted cho ListHostedBy, byStatus cho ListByRequestStatus, listErr để giả lỗi DB.
+	hosted   []domain.PlanView
+	byStatus map[domain.JoinRequestStatus][]domain.PlanView
+	listErr  error
+}
+
+// Change giả lập transaction của repo thật: đếm APPROVED, gọi change, lưu nếu không lỗi.
+func (f *fakePlans) Change(_ context.Context, id string, change func(domain.Plan, int) (PlanChange, error)) error {
+	view, err := f.GetView(context.Background(), id)
+	if err != nil {
+		return err
+	}
+	members := 0
+	for _, r := range f.requests {
+		if r.PlanID == id && r.Status == domain.JoinRequestApproved {
+			members++
+		}
+	}
+	c, err := change(view.Plan, members)
+	if err != nil {
+		return err
+	}
+	view.Plan = c.Plan
+	if c.ImageKeys != nil {
+		kept := []domain.PlanImage{}
+		for _, img := range f.images {
+			if img.PlanID != id {
+				kept = append(kept, img)
+			}
+		}
+		view.ThumbnailKey = nil
+		for i, key := range *c.ImageKeys {
+			kept = append(kept, domain.PlanImage{ID: fmt.Sprint("img", len(kept)), PlanID: id, Position: i, FileKey: key})
+			if i == 0 {
+				k := key
+				view.ThumbnailKey = &k
+			}
+		}
+		f.images = kept
+	}
+	if c.Notice != nil {
+		f.notices = append(f.notices, *c.Notice)
+	}
+	return nil
 }
 
 func (f *fakePlans) Create(_ context.Context, plan *domain.Plan, imageKeys []string) error {
@@ -100,10 +145,12 @@ func (f *fakePlans) CountPendingRequests(_ context.Context, planID string) (int,
 	return n, nil
 }
 
-func (f *fakePlans) ListHostedBy(context.Context, string) ([]domain.PlanView, error) { return nil, nil }
+func (f *fakePlans) ListHostedBy(context.Context, string) ([]domain.PlanView, error) {
+	return f.hosted, f.listErr
+}
 
-func (f *fakePlans) ListByRequestStatus(context.Context, string, domain.JoinRequestStatus) ([]domain.PlanView, error) {
-	return nil, nil
+func (f *fakePlans) ListByRequestStatus(_ context.Context, _ string, status domain.JoinRequestStatus) ([]domain.PlanView, error) {
+	return f.byStatus[status], f.listErr
 }
 
 func planID(n int) string { return fmt.Sprintf("b0000000-0000-4000-8000-%012d", n) }

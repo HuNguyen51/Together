@@ -56,7 +56,7 @@ Trên điện thoại thật, `localhost` là chính điện thoại, nên phả
 | GET | `/api/plans/{id}/join-requests` | 🔒 | Chỉ host: `{ items }` yêu cầu đang chờ, kèm `user` |
 | POST | `/api/join-requests/{id}/approve` | 🔒 | Chỉ host; transaction + `FOR UPDATE`, tự `FULL` → `{ id, status, planId, planStatus, memberCount }` |
 | POST | `/api/join-requests/{id}/decline` | 🔒 | Chỉ host → như trên |
-| GET | `/api/me/plans` | 🔒 | `{ hosting, joined, pending }` |
+| GET | `/api/me/plans` | 🔒 | Query `time=upcoming\|past` (không bắt buộc) → `{ hosting, joined, pending }`. `upcoming` = chưa huỷ, chưa qua giờ (sớm nhất trước); `past` = đã huỷ hoặc qua giờ |
 | POST | `/api/plan-images` | 🔒 | `multipart/form-data` field `file` (≤ 5 MB, JPEG/PNG/WebP) → 201 `{ key, url }`. Gửi `key` trong `imageKeys` khi tạo plan |
 | GET | `/uploads/{key}` | | File ảnh, cache 1 năm. Mọi plan trả `thumbnailUrl`; chi tiết trả thêm `images: [{ id, url }]` |
 | GET | `/api/plans/{id}/messages` | 🔒 | Chỉ host + thành viên. Query `after` (ISO, giữ micro giây) → `{ items }` cũ → mới, ≤ 100. Không `after` = 100 tin mới nhất |
@@ -64,7 +64,7 @@ Trên điện thoại thật, `localhost` là chính điện thoại, nên phả
 
 🔒 = gửi `Authorization: Bearer <token>`. Lỗi luôn có dạng `{ "error": { "code", "message" } }`.
 
-Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md), [trang hồ sơ](docs/api-calls-ho-so.md).
+Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md), [trang hồ sơ](docs/api-calls-ho-so.md), [sửa / huỷ buổi](docs/api-calls-sua-huy.md).
 
 ## Ảnh plan
 

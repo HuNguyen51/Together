@@ -58,3 +58,9 @@ const CodeFileTooLarge ErrorCode = "FILE_TOO_LARGE"
 
 // ErrFileTooLarge: ảnh vượt MaxImageBytes.
 var ErrFileTooLarge = &Error{CodeFileTooLarge, "Image must be at most 5 MB"}
+
+// Mã lỗi thêm cho F-14 sửa plan (đã ghi vào docs/03 §1).
+const CodeCapacityBelowMembers ErrorCode = "CAPACITY_BELOW_MEMBERS"
+
+// ErrCapacityBelowMembers: host giảm số chỗ xuống dưới số thành viên đã duyệt.
+var ErrCapacityBelowMembers = &Error{CodeCapacityBelowMembers, "Capacity cannot be lower than the number of approved members"}

@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // PlanKind: SCHEDULED có giờ + địa chỉ; OPEN là lời rủ chung chung (docs/01 §2).
 type PlanKind string
@@ -78,4 +81,70 @@ type PlanDetail struct {
 	MyRole          PlanRole
 	MyJoinRequestID *string
 	PendingCount    int // số yêu cầu đang chờ; chỉ điền khi MyRole = HOST, còn lại 0
+}
+
+// CanManagePlan (R-07): chỉ host được sửa / huỷ, và chỉ khi plan chưa huỷ, chưa qua giờ.
+// Plan đã qua giờ coi như đã diễn ra: sửa hay huỷ lúc đó đều không còn ý nghĩa.
+func CanManagePlan(p Plan, userID string, now time.Time) error {
+	if p.HostID != userID {
+		return ErrForbidden
+	}
+	if p.Status == PlanStatusCancelled || p.IsPast(now) {
+		return ErrPlanClosed
+	}
+	return nil
+}
+
+// StatusForMembers tính lại OPEN/FULL sau khi host đổi capacity (R-04). Plan đã huỷ giữ nguyên.
+func (p Plan) StatusForMembers(memberCount int) PlanStatus {
+	if p.Status == PlanStatusCancelled {
+		return p.Status
+	}
+	if memberCount >= p.Capacity {
+		return PlanStatusFull
+	}
+	return PlanStatusOpen
+}
+
+// CheckCapacity: không cho giảm số chỗ xuống dưới số người đã được duyệt.
+func CheckCapacity(capacity, memberCount int) error {
+	if capacity < memberCount {
+		return ErrCapacityBelowMembers
+	}
+	return nil
+}
+
+// PlanTimeFilter lọc màn "Buổi của tôi" theo thời gian. Chuỗi rỗng = không lọc.
+type PlanTimeFilter string
+
+const (
+	PlanTimeAll      PlanTimeFilter = ""
+	PlanTimeUpcoming PlanTimeFilter = "upcoming"
+	PlanTimePast     PlanTimeFilter = "past"
+)
+
+// ParsePlanTimeFilter đọc giá trị query ?time=. Chấp nhận "", "upcoming", "past" (không phân biệt hoa thường).
+func ParsePlanTimeFilter(s string) (PlanTimeFilter, error) {
+	switch f := PlanTimeFilter(strings.ToLower(strings.TrimSpace(s))); f {
+	case PlanTimeAll, PlanTimeUpcoming, PlanTimePast:
+		return f, nil
+	}
+	return PlanTimeAll, ValidationError("time must be upcoming or past")
+}
+
+// IsOver: buổi không còn diễn ra nữa — đã huỷ, hoặc có lịch mà giờ bắt đầu đã qua (R-06).
+// Plan OPEN (không có giờ) chỉ "qua" khi bị huỷ.
+func (p Plan) IsOver(now time.Time) bool {
+	return p.Status == PlanStatusCancelled || p.IsPast(now)
+}
+
+// Match: "sắp tới" = chưa kết thúc (IsOver = false); "đã qua" = đã kết thúc; rỗng = mọi plan.
+func (f PlanTimeFilter) Match(p Plan, now time.Time) bool {
+	switch f {
+	case PlanTimeUpcoming:
+		return !p.IsOver(now)
+	case PlanTimePast:
+		return p.IsOver(now)
+	}
+	return true
 }

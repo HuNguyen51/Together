@@ -38,6 +38,9 @@ func NewRouter(auth *usecase.AuthService, plans *usecase.PlanService, joins *use
 	mux.HandleFunc("GET /api/plans", requireAuth(auth, ph.list))
 	mux.HandleFunc("POST /api/plans", requireAuth(auth, ph.create))
 	mux.HandleFunc("GET /api/plans/{id}", requireAuth(auth, ph.get))
+	// Host sửa / huỷ plan (F-14, R-07).
+	mux.HandleFunc("PATCH /api/plans/{id}", requireAuth(auth, ph.update))
+	mux.HandleFunc("POST /api/plans/{id}/cancel", requireAuth(auth, ph.cancel))
 
 	// Ảnh plan (F-16): upload lấy key, rồi gửi imageKeys khi tạo plan. Ảnh xem qua /uploads/ không cần token.
 	mux.HandleFunc("POST /api/plan-images", requireAuth(auth, ih.upload))

@@ -72,9 +72,11 @@ func writeDecision(w http.ResponseWriter, r *http.Request, res *usecase.Decision
 	})
 }
 
-// GET /api/me/plans 🔒 → { hosting, joined, pending }
+// GET /api/me/plans?time=upcoming|past 🔒 → { hosting, joined, pending }
+// Không có time → trả mọi plan như trước (không phá mobile bản cũ).
 func (h *joinHandler) myPlans(w http.ResponseWriter, r *http.Request) {
-	my, err := h.joins.MyPlans(r.Context(), userIDFrom(r.Context()))
+	in := usecase.MyPlansInput{Time: r.URL.Query().Get("time")}
+	my, err := h.joins.MyPlans(r.Context(), userIDFrom(r.Context()), in)
 	if err != nil {
 		writeError(w, r, err)
 		return
