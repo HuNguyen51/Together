@@ -76,6 +76,7 @@ type planResponse struct {
 	ID          string  `json:"id"`
 	Kind        string  `json:"kind"`
 	Title       string  `json:"title"`
+	Description *string `json:"description"` // có trong danh sách để feed Khám phá hiện mô tả ngắn
 	Category    string  `json:"category"`
 	Area        string  `json:"area"`
 	Address     *string `json:"address"`
@@ -110,7 +111,6 @@ type planListResponse struct {
 // planDetailResponse = phần tử danh sách + các trường của màn chi tiết (docs/03).
 type planDetailResponse struct {
 	planResponse
-	Description     *string               `json:"description"`
 	Images          []planImageResponse   `json:"images"` // theo thứ tự; images[0] là thumbnail
 	Members         []userSummaryResponse `json:"members"`
 	MyRole          string                `json:"myRole"`
@@ -137,6 +137,7 @@ func toPlan(v domain.PlanView, urls imageURLs) planResponse {
 		ID:           v.ID,
 		Kind:         string(v.Kind),
 		Title:        v.Title,
+		Description:  v.Description,
 		Category:     string(v.Category),
 		Area:         v.Area,
 		Address:      v.Address,
@@ -159,7 +160,6 @@ func toPlanDetail(d *domain.PlanDetail, urls imageURLs) planDetailResponse {
 	}
 	return planDetailResponse{
 		planResponse:    toPlan(d.PlanView, urls),
-		Description:     d.Description,
 		Images:          images,
 		Members:         members,
 		MyRole:          string(d.MyRole),
