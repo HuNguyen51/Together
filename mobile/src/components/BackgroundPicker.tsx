@@ -85,12 +85,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   swatches: {
-    gap: Spacing.sm,
+    gap: Spacing.xs,
     paddingRight: Spacing.xl,
   },
+  // Không còn tên dưới ô nên ô chỉ rộng bằng vòng tròn; các ô đứng sát nhau hơn.
   swatchItem: {
     alignItems: 'center',
-    width: SWATCH + RING * 2 + 8,
   },
   ring: {
     padding: RING / 2,

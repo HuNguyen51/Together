@@ -199,9 +199,9 @@ export const Strings = {
     plans: 'Khám phá',
     myPlans: 'Buổi của tôi',
     profile: 'Hồ sơ',
+    create: 'Tạo',
   },
   myPlans: {
-    eyebrow: 'BUỔI CỦA TÔI',
     title: 'Hẹn của bạn',
     emptyTitle: 'Chưa có buổi nào',
     emptyHint: 'Buổi bạn tạo, đã tham gia hoặc đang chờ duyệt sẽ hiện ở đây.',

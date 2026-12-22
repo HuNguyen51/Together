@@ -24,6 +24,7 @@ export type Plan = {
   id: string;
   kind: PlanKind;
   title: string;
+  description: string | null;
   category: PlanCategory;
   area: string;
   address: string | null;
@@ -64,7 +65,6 @@ export type PlanRole = 'HOST' | 'MEMBER' | 'PENDING' | 'NONE';
 
 /** `GET /plans/:id` — phần tử danh sách cộng thêm các trường của màn chi tiết. */
 export type PlanDetail = Plan & {
-  description: string | null;
   /** Ảnh theo thứ tự host chọn; `images[0]` là thumbnail. Mảng rỗng nếu không có ảnh. */
   images: PlanImage[];
   members: UserSummary[];

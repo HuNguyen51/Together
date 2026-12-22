@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeywordSearchField } from '@/components/KeywordSearchField';
@@ -9,7 +9,7 @@ import { MyPlansFilterBar } from '@/components/MyPlansFilterBar';
 import { PlanRow } from '@/components/PlanRow';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Layout, Spacing, Typography } from '@/constants/theme';
+import { Colors, Layout, Spacing } from '@/constants/theme';
 import { useMyPlans } from '@/hooks/useMyPlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { QueryKeys } from '@/hooks/queryKeys';
@@ -86,10 +86,6 @@ export default function MyPlansScreen() {
   // Truyền phần tử (không phải component) để ô nhập không bị dựng lại và mất bàn phím khi gõ.
   const header = (
     <View style={styles.header}>
-      <View style={styles.titleBlock}>
-        <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>{Strings.myPlans.eyebrow}</Text>
-        <Text style={styles.title}>{Strings.myPlans.title}</Text>
-      </View>
       <KeywordSearchField
         value={keyword}
         onChangeText={setKeyword}
@@ -150,19 +146,6 @@ const styles = StyleSheet.create({
   header: {
     gap: Spacing.lg,
     marginBottom: Spacing.xl,
-  },
-  titleBlock: {
-    gap: Spacing.sm,
-  },
-  eyebrow: {
-    ...Typography.eyebrow,
-  },
-  title: {
-    color: Colors.text,
-    fontSize: FontSize.displayLg,
-    lineHeight: FontSize.displayLg + 2,
-    fontWeight: '800',
-    letterSpacing: -1.4,
   },
   // Thẻ không có khung nền; khoảng cách vừa đủ để tách các buổi mà danh sách vẫn gọn.
   separator: {

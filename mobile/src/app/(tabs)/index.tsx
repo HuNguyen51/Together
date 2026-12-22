@@ -1,10 +1,11 @@
+import RNMaskedView from '@react-native-masked-view/masked-view';
 import { GlassContainer } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactElement } from 'react';
 import {
   FlatList,
   Platform,
@@ -15,21 +16,23 @@ import {
   Text,
   View,
   type LayoutChangeEvent,
+  type ViewProps,
   type ListRenderItem,
   type ListViewToken,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccentGlass, useAccentGlassContentColor } from '@/components/AccentGlass';
 import { GlassSurface } from '@/components/GlassSurface';
 import { PlanFeedItem } from '@/components/PlanFeedItem';
 import { PressableScale } from '@/components/PressableScale';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
 import { Colors, FontSize, Layout, Radius, Spacing } from '@/constants/theme';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { usePlans } from '@/hooks/usePlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import type { Plan, PlanCategory } from '@/types/plan';
-import { createButtonPlacement } from '@/utils/createButtonPlacement';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { formatPlanTime } from '@/utils/formatPlan';
 
@@ -63,6 +66,9 @@ const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50 };
  */
 export default function PlansScreen() {
   const insets = useSafeAreaInsets();
+  // Chip lọc theo màu nhấn của phông nền đang chọn ở Hồ sơ.
+  const { theme } = useBackgroundTheme();
+  const chipColor = useAccentGlassContentColor();
   const [category, setCategory] = useState<PlanCategory | undefined>(undefined);
   const plansQuery = usePlans(category);
   const plans = plansQuery.data?.items ?? EMPTY;
@@ -72,6 +78,11 @@ export default function PlansScreen() {
   // Chiều cao một trang = chiều cao thật của vùng màn hình (đo bằng onLayout), không dùng Dimensions:
   // đúng cả khi có thanh tab, đảo màn hay đổi cỡ cửa sổ.
   const [pageHeight, setPageHeight] = useState(0);
+  // Chiều cao phần đầu nổi (tiêu đề + chip lọc): trang không ảnh căn khối thông tin vào giữa phần còn lại.
+  const [topBarHeight, setTopBarHeight] = useState(0);
+  const handleTopBarLayout = useCallback((event: LayoutChangeEvent) => {
+    setTopBarHeight(Math.round(event.nativeEvent.layout.height));
+  }, []);
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
     setPageHeight((prev) => (prev === next ? prev : next));
@@ -114,9 +125,16 @@ export default function PlansScreen() {
 
   const renderPlan: ListRenderItem<Plan> = useCallback(
     ({ item }) => (
-      <PlanFeedItem plan={item} height={pageHeight} bottomInset={bottomInset} onOpen={openPlan} onShare={sharePlan} />
+      <PlanFeedItem
+        plan={item}
+        height={pageHeight}
+        topInset={topBarHeight}
+        bottomInset={bottomInset}
+        onOpen={openPlan}
+        onShare={sharePlan}
+      />
     ),
-    [pageHeight, bottomInset, openPlan, sharePlan],
+    [pageHeight, topBarHeight, bottomInset, openPlan, sharePlan],
   );
 
   // Mọi trang cao bằng nhau nên tính sẵn vị trí: list không phải đo từng trang, nhảy trang không giật.
@@ -185,64 +203,83 @@ export default function PlansScreen() {
         />
       )}
 
-      {/* Scrim trên để tiêu đề và chip đọc được trên ảnh sáng. Một lớp chung cho cả màn, không vẽ lại theo từng trang. */}
+      {/* Scrim trên để hàng chip đọc được trên ảnh sáng. Một lớp chung cho cả màn, không vẽ lại theo từng trang. */}
       <LinearGradient
         colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']}
-        style={[styles.topScrim, { height: insets.top + 140 }]}
+        style={[styles.topScrim, { height: insets.top + 96 }]}
         pointerEvents="none"
       />
 
-      <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]} pointerEvents="box-none">
-        <View style={styles.titleRow} pointerEvents="box-none">
-          <Text style={styles.title}>{Strings.tabs.plans}</Text>
-          {/* iOS 26.1+ đã có nút "+" tách riêng cạnh thanh tab (xem _layout.tsx).
-              iOS cũ / Android: tự vẽ nút kính ở góc trên phải, để không đè lên cụm nút bên phải của feed. */}
-          {createButtonPlacement === 'floating' && (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={Strings.plans.create}
-              onPress={() => router.push('/plans/new')}>
-              <GlassSurface interactive style={styles.createButton}>
-                <SymbolView name={{ ios: 'plus', android: 'add' }} tintColor={Colors.text} size={20} weight="semibold" />
-              </GlassSurface>
-            </PressableScale>
-          )}
+      <View
+        style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}
+        pointerEvents="box-none"
+        onLayout={handleTopBarLayout}>
+        {/* Một hàng mảnh duy nhất: chip danh mục cuộn ngang + nút "+" cố định bên phải (không còn tiêu đề lớn,
+            thanh tab đã cho biết đang ở Khám phá). */}
+        <View style={styles.topRow} pointerEvents="box-none">
+          {/* Mép phải hàng chip mờ dần trước khi chạm nút "+", để chip không ăn sát vào nút. */}
+          <MaskedView
+            style={styles.filterScroll}
+            maskElement={
+              <LinearGradient
+                colors={['#000', '#000', 'transparent']}
+                locations={[0, 0.86, 1]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            }>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterScrollInner}
+              contentContainerStyle={styles.filterContent}>
+              <GlassContainer spacing={Spacing.sm} style={styles.filters}>
+                {CATEGORY_FILTERS.map((filter) => {
+                  const active = filter === category;
+                  const label = filter === undefined ? Strings.categories.all : Strings.categories[filter];
+                  return (
+                    <PressableScale
+                      key={filter ?? 'all'}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => changeCategory(filter)}>
+                      {/* Chip đang chọn: nền đặc màu nhấn của phông nền; chip còn lại: kính nhuộm nhẹ màu nhấn. */}
+                      {active ? (
+                        <View style={[styles.chip, { backgroundColor: theme.tint }]}>
+                          <Text style={[styles.chipText, styles.chipTextActive]}>{label}</Text>
+                        </View>
+                      ) : (
+                        <AccentGlass style={styles.chip}>
+                          <Text style={[styles.chipText, { color: chipColor }]}>{label}</Text>
+                        </AccentGlass>
+                      )}
+                    </PressableScale>
+                  );
+                })}
+              </GlassContainer>
+            </ScrollView>
+          </MaskedView>
+          {/* Nút "+" tạo buổi: nút kính tròn cố định cuối hàng chip. */}
+          <PressableScale
+            style={styles.createWrap}
+            accessibilityRole="button"
+            accessibilityLabel={Strings.plans.create}
+            onPress={() => router.push('/plans/new')}>
+            <GlassSurface interactive style={styles.createButton}>
+              <SymbolView name={{ ios: 'plus', android: 'add' }} tintColor={Colors.text} size={18} weight="bold" />
+            </GlassSurface>
+          </PressableScale>
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filterContent}>
-          <GlassContainer spacing={Spacing.sm} style={styles.filters}>
-            {CATEGORY_FILTERS.map((filter) => {
-              const active = filter === category;
-              const label = filter === undefined ? Strings.categories.all : Strings.categories[filter];
-              return (
-                <PressableScale
-                  key={filter ?? 'all'}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => changeCategory(filter)}>
-                  {/* Chip đang chọn là kem đặc để nổi bật; chip còn lại là kính. */}
-                  {active ? (
-                    <View style={[styles.chip, styles.chipActive]}>
-                      <Text style={[styles.chipText, styles.chipTextActive]}>{label}</Text>
-                    </View>
-                  ) : (
-                    <GlassSurface interactive style={styles.chip}>
-                      <Text style={styles.chipText}>{label}</Text>
-                    </GlassSurface>
-                  )}
-                </PressableScale>
-              );
-            })}
-          </GlassContainer>
-        </ScrollView>
       </View>
     </View>
   );
 }
+
+// Kiểu khai báo của masked-view 0.3.2 dựa trên NativeMethods cũ, không khớp kiểu JSX của RN 0.88; ép lại về đúng props dùng.
+const CREATE_BUTTON_SIZE = 40;
+
+const MaskedView = RNMaskedView as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 const styles = StyleSheet.create({
   root: {
@@ -266,36 +303,36 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    gap: Spacing.md,
   },
-  titleRow: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    minHeight: 44,
   },
-  title: {
-    color: Colors.text,
-    fontSize: FontSize.displaySm - 4,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
-  },
-  createButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
+  // Hàng chip cao đúng bằng nút "+" và căn giữa theo chiều dọc để chip thẳng hàng với nút.
+  filterScroll: {
+    flex: 1,
+    height: CREATE_BUTTON_SIZE,
     justifyContent: 'center',
   },
-  filterScroll: {
+  // ScrollView ngang mặc định flexGrow: 1 nên tự giãn hết chiều cao khung che và đẩy chip lên trên.
+  filterScrollInner: {
     flexGrow: 0,
   },
   filterContent: {
-    paddingHorizontal: Spacing.lg,
+    alignItems: 'center',
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.xl,
+  },
+  createWrap: {
+    marginLeft: Spacing.xs,
+    marginRight: Spacing.lg,
+  },
+  createButton: {
+    width: CREATE_BUTTON_SIZE,
+    height: CREATE_BUTTON_SIZE,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   filters: {
     flexDirection: 'row',
@@ -306,15 +343,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  chipActive: {
-    backgroundColor: Colors.cream,
-  },
   chipText: {
     color: Colors.text,
     fontSize: FontSize.label,
     fontWeight: '600',
   },
+  // Màu nhấn của mọi phông đều sáng nên chữ tối đọc được trên chip đang chọn.
   chipTextActive: {
-    color: Colors.onCream,
+    color: Colors.onAccent,
   },
 });

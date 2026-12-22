@@ -52,9 +52,9 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
   const status = statusLabel(plan);
   const closed = status !== null;
   const cancelled = plan.status === 'CANCELLED';
-  // Đủ người: số người chuyển xanh lá thay cho nhãn "Đã đủ".
+  // Còn chỗ (vẫn tham gia được): số người xanh lá; đủ người: trắng như chữ thường.
   const full = plan.memberCount >= plan.capacity;
-  const membersColor = full ? Colors.live : Colors.text;
+  const membersColor = full ? Colors.text : Colors.live;
   const openDetail = () => onPress(plan);
   const openBody = onChatPress ? () => onChatPress(plan) : openDetail;
 
