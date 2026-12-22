@@ -105,11 +105,11 @@ mobile/
     │   ├── _layout.tsx         # QueryClientProvider, AuthProvider, Stack.Protected theo trạng thái đăng nhập
     │   ├── (auth)/login.tsx            # M-01
     │   ├── (auth)/register.tsx         # M-02
-    │   ├── (tabs)/_layout.tsx          # NativeTabs: 3 tab + nút "+" tách riêng
+    │   ├── (tabs)/_layout.tsx          # NativeTabs: 3 tab (route create để ẩn)
     │   ├── (tabs)/index.tsx            # M-03 Khám phá
     │   ├── (tabs)/my-plans.tsx         # M-06
     │   ├── (tabs)/profile.tsx          # M-09
-    │   ├── (tabs)/create.tsx           # giữ chỗ cho nút "+", bấm thì mở plans/new
+    │   ├── (tabs)/create.tsx           # route giữ chỗ (tab ẩn), tới đây thì về Khám phá
     │   ├── plans/new.tsx               # M-05
     │   ├── plans/[id]/index.tsx        # M-04
     │   ├── plans/[id]/join.tsx         # sheet nhập lời nhắn khi xin tham gia

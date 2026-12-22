@@ -12,7 +12,7 @@ description: Ưu tiên ngôn ngữ thiết kế Liquid Glass và thành phần n
 1. **Native trước, tự vẽ sau.** Nếu hệ điều hành đã có thành phần đó (tab bar, header, sheet, menu, switch, picker), dùng bản native. iOS 26 tự cho nó hiệu ứng Liquid Glass; Android tự dùng Material. Chỉ tự vẽ khi native không làm được điều sản phẩm cần, và ghi lý do bằng comment.
 2. **Glass chỉ cho lớp nổi.** Liquid Glass dành cho thứ nằm *trên* nội dung: thanh tab, header, nút tròn nổi, pill/badge/chip đè lên ảnh, thanh công cụ, sheet. Không dùng glass cho nội dung chính (card, row danh sách, ô nhập, đoạn văn).
    - **Cùng một thành phần, tầng khác nhau tuỳ vị trí:** chip lọc nằm trên ảnh (feed Khám phá) là glass; chip lọc nằm trong danh sách (Buổi của tôi) là `FilterChip` nền đặc.
-   - **Thứ đang được chọn luôn là màu đặc** (`cream`), kể cả khi các chip cùng hàng là glass.
+   - **Thứ đang được chọn luôn là màu đặc** (`cream`), kể cả khi các chip cùng hàng là glass. Ngoại lệ: hàng chip Khám phá theo phông nền, chip đang chọn đặc `theme.tint`, chip khác `AccentGlass`.
 3. **Luôn có đường lui.** Liquid Glass chỉ có trên iOS 26+. Mọi chỗ dùng glass phải có fallback chạy đúng trên iOS cũ và Android (xem mục 3).
 4. **Không chồng glass lên glass.** Một lớp glass không nằm trong một lớp glass khác. Nhiều phần tử glass gần nhau thì gom vào `GlassContainer`.
 5. **Giữ một điểm nhấn.** Nút hành động chính của màn hình là kính **nhuộm lime** qua `AccentGlass` (iOS 26+: `GlassView` `tintColor` lime; iOS cũ / Android: lime đặc). Không dùng kính trong suốt không nhuộm cho nút chính. (Đổi 21/12 theo yêu cầu của Hưng.)
@@ -26,7 +26,7 @@ description: Ưu tiên ngôn ngữ thiết kế Liquid Glass và thành phần n
 | Sheet / hộp thoại | `Stack.Screen` với `presentation: 'formSheet'` hoặc `'modal'` | Không tự làm bottom sheet nếu native đủ dùng |
 | Nút tròn nổi, pill/chip trên ảnh, thanh công cụ nổi | `GlassSurface` (`src/components/GlassSurface.tsx`) | Đã bọc sẵn `GlassView` + kiểm tra `isLiquidGlassAvailable()` + fallback. Dùng lại, đừng viết lại |
 | Nhiều phần tử glass đứng cạnh nhau | `GlassContainer` từ `expo-glass-effect` | Để các khối glass hoà vào nhau như iOS (hàng chip, cụm nút phải của feed) |
-| Nút "+" tạo buổi | Tab `create` trong `NativeTabs` + `createButtonPlacement` | iOS 27: `prominent`; iOS 26.1–26.x: mượn vai trò `search`; iOS cũ / Android: Khám phá tự vẽ nút `GlassSurface` 44pt. Xem `src/utils/createButtonPlacement.ts` |
+| Nút "+" tạo buổi | `GlassSurface` tròn 40pt cố định ở cuối hàng chip lọc của Khám phá (không còn tiêu đề lớn) | Mọi nền tảng. Tab `create` trong `NativeTabs` để `hidden`. Thanh tab có 3 tab, chỉ hiện biểu tượng (nhãn `hidden`, đọc qua `accessibilityLabel`) |
 
 Cả `expo-router` và `expo-glass-effect` đã có sẵn trong `package.json` và chạy được trên Expo Go. Trước khi dùng API nào, đọc type trong `node_modules` hoặc docs đúng phiên bản SDK (xem `AGENTS.md`), vì API Expo đổi theo từng SDK.
 

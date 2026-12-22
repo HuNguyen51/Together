@@ -4,7 +4,7 @@ Tài liệu này tổng kết ngôn ngữ thiết kế rút ra từ các màn v�
 
 "Night Glass" là tên gọi tạm: **Cinematic Night** (nền tối, token trong `src/constants/theme.ts`) + **Liquid Glass** cho lớp nổi (`.claude/rules/liquid-glass-rule.md`) + **Phông nền theo chủ đề** cho các trang cá nhân (`src/constants/backgrounds.ts`).
 
-> Nguồn đọc: `src/app/(tabs)/index.tsx`, `PlanFeedItem.tsx`, `GlassSurface.tsx`, `src/app/(tabs)/my-plans.tsx`, `PlanRow.tsx`, `FilterChip.tsx`, `KeywordSearchField.tsx`, `src/app/(tabs)/profile.tsx`, `src/app/account.tsx`, `backgrounds.ts`, `useBackgroundTheme.ts`, `BackgroundPicker.tsx`, `BackgroundSheet.tsx`, `PressableScale.tsx`, `PrimaryButton.tsx`, `theme.ts`, `src/app/(tabs)/_layout.tsx`, `src/utils/createButtonPlacement.ts`. Các màn này có thể vẫn đang được sửa ở thread khác.
+> Nguồn đọc: `src/app/(tabs)/index.tsx`, `PlanFeedItem.tsx`, `GlassSurface.tsx`, `src/app/(tabs)/my-plans.tsx`, `PlanRow.tsx`, `FilterChip.tsx`, `KeywordSearchField.tsx`, `src/app/(tabs)/profile.tsx`, `src/app/account.tsx`, `backgrounds.ts`, `useBackgroundTheme.ts`, `BackgroundPicker.tsx`, `BackgroundSheet.tsx`, `PressableScale.tsx`, `PrimaryButton.tsx`, `theme.ts`, `src/app/(tabs)/_layout.tsx`. Các màn này có thể vẫn đang được sửa ở thread khác.
 
 ---
 
@@ -28,12 +28,12 @@ Tài liệu này tổng kết ngôn ngữ thiết kế rút ra từ các màn v�
 | **Nền** | Màu nền màn, bìa gradient theo danh mục, phông gradient chủ đề | `Colors.background`, `planCover()`, `theme.gradient` | `PlanFeedItem` (bìa), `profile.tsx` (phông) |
 | **Nội dung** | Ảnh, tiêu đề, meta, thẻ, ô tìm kiếm, chip lọc trong danh sách, form | Màu đặc: `surface`, `surfaceElevated`, `theme.surface` + viền `border` | `PlanRow`, `FilterChip`, `KeywordSearchField`, thẻ số liệu Hồ sơ |
 | **Scrim** | Gradient tối giữa ảnh và chữ | `LinearGradient` | Scrim trên của feed, `BOTTOM_SCRIM` của trang feed |
-| **Kính (nổi)** | Thanh tab, header, pill trên ảnh, nút tròn nổi, chip lọc *nằm trên ảnh* | `NativeTabs`, `Stack` header, `GlassSurface`, `GlassContainer` | Cụm nút phải của feed, pill "Có lịch · CÀ PHÊ", nút "+" nổi |
+| **Kính (nổi)** | Thanh tab, header, pill trên ảnh, nút tròn nổi, chip lọc *nằm trên ảnh* | `NativeTabs`, `Stack` header, `GlassSurface`, `GlassContainer` | Cụm nút phải của feed, pill "Có lịch · CÀ PHÊ" |
 
 ### Quy tắc phân tầng
 
 - **Cùng một thành phần có thể là kính hoặc đặc, tuỳ nó nằm ở đâu.** Chip lọc danh mục ở Khám phá nằm trên ảnh → kính. Chip lọc ở Buổi của tôi nằm trong danh sách → đặc (`FilterChip`).
-- **Trạng thái "đang chọn" luôn là đặc**, kể cả khi các chip khác là kính: chip đang chọn ở Khám phá là `View` nền kem, không phải `GlassSurface`.
+- **Trạng thái "đang chọn" luôn là đặc**, kể cả khi các chip khác là kính: chip đang chọn ở Khám phá là `View` nền đặc. Riêng hàng chip Khám phá theo phông nền (Hồ sơ): chip đang chọn nền đặc `theme.tint` chữ `onAccent`, chip còn lại `AccentGlass` chữ màu nhấn (thay đổi 22/12 theo yêu cầu).
 - **Kính không lồng kính.** Nhiều khối kính đứng sát nhau thì gom vào `GlassContainer` (hàng chip ở Khám phá, cụm nút phải của feed).
 - **Kính không chứa nội dung dài.** Trong kính chỉ có icon, nhãn ngắn hoặc eyebrow.
 - **Nút hành động chính là kính nhuộm lime** (đổi 21/12 theo yêu cầu của Hưng): iOS 26 dùng Liquid Glass có `tintColor` lime, phản hồi khi chạm (`AccentGlass`); iOS cũ / Android giữ lime đặc.
@@ -109,7 +109,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - **Trong một khối**: 16 giữa các phần (tiêu đề → ô tìm → chip), 8 giữa phần tử cùng nhóm (chip với chip, eyebrow với tiêu đề).
 - **Giữa các thẻ trong danh sách**: 12.
 - **Đáy danh sách**: luôn chừa `Layout.tabBarClearance` (120) để thanh tab nổi không che item cuối.
-- **Vùng chạm** tối thiểu 44pt: nút "+" nổi 44, nút tròn feed 52, nút chat trong thẻ 42 + `hitSlop` 8.
+- **Vùng chạm** tối thiểu 44pt: nút "+" 40 (cùng hàng chip), nút tròn feed 52 (avatar) / 44 (số người, chia sẻ), nút chat trong thẻ 42 + `hitSlop` 8.
 
 ---
 
@@ -152,7 +152,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 
 ### 7.4 Nút tròn kính
 - **Cụm hành động bên phải feed**: tròn 52, icon 24 semibold, nhãn 12/700 bên dưới, gom trong `GlassContainer` (khoảng cách 16). Phần tử đầu là avatar chủ buổi trong vòng viền trắng 2pt.
-- **Nút "+" nổi**: tròn 44, icon 20, chỉ hiện khi `createButtonPlacement === 'floating'` (iOS cũ, Android).
+- **Thanh tab**: 3 tab chỉ có biểu tượng, không nhãn chữ. **Nút "+"**: `GlassSurface` tròn 40, icon 18, cố định ở cuối hàng chip lọc của Khám phá; màn này không có tiêu đề lớn (mọi nền tảng).
 
 ### 7.5 Nút tròn đặc (trong nội dung)
 - Nút chat trong `PlanRow`: tròn 42, nền `surfaceElevated`, viền `borderStrong`.
@@ -221,7 +221,7 @@ Thẻ chứa tiêu đề thu gọn được (icon, chữ 17/700, chevron lên/xu
 | Thành phần | iOS 26+ | iOS cũ | Android |
 |---|---|---|---|
 | Thanh tab | `NativeTabs`, Liquid Glass thật, tint kem | Thanh tab hệ thống | Material |
-| Nút "+" tạo buổi | iOS 27: tab `prominent`; 26.1–26.x: mượn vai trò `search` để tách nút tròn | Nút kính nổi góc trên phải Khám phá | Như iOS cũ |
+| Nút "+" tạo buổi | Cuối hàng chip Khám phá | Cuối hàng chip Khám phá | Cuối hàng chip Khám phá |
 | `GlassSurface` | `GlassView` `regular`, `colorScheme="dark"` | Kính phẳng: trắng 12% + viền 16%, **không blur** | Như iOS cũ |
 | Header màn con | Trong suốt, hệ thống tự vẽ kính | Trong suốt + `headerBlurEffect` khi cần | **Header đặc** `background` để không đè nội dung |
 | Feed | `removeClippedSubviews` tắt (tránh nháy) | | Bật để mượt hơn |

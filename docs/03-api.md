@@ -104,6 +104,7 @@ Chỉ trả plan `status IN ('OPEN','FULL')` và chưa qua giờ. Sắp xếp: `
       "id": "…",
       "kind": "SCHEDULED",
       "title": "Cà phê tối thứ 7",
+      "description": "… | null",
       "category": "coffee",
       "area": "Quận 1",
       "address": "123 Lê Lợi, Q1",
@@ -136,10 +137,9 @@ Plan có thể kèm 0–10 ảnh qua `imageKeys` (xem [§4 Ảnh của plan](#4-
 ```
 
 ### Chi tiết plan — `GET /api/plans/:id`
-Như phần tử danh sách, thêm:
+Như phần tử danh sách (đã có `description`), thêm:
 ```json
 {
-  "description": "…",
   "images": [
     { "id": "…", "key": "plans/…/….jpg", "url": "http://192.168.1.10:3000/uploads/plans/…/….jpg" }
   ],

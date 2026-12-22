@@ -2,6 +2,20 @@
 
 Tài liệu này mô tả **cách người dùng thao tác** trên app, viết theo đúng hành vi code đang chạy. Dùng làm nguồn để viết hướng dẫn trong app, trang trợ giúp hoặc kịch bản demo. Mỗi khi đổi thao tác trên màn nào, cập nhật mục tương ứng ở đây.
 
+## 0. Khám phá (M-03)
+
+Feed vuốt dọc, mỗi trang là một buổi. Có hai bố cục tuỳ buổi có ảnh bìa hay không:
+
+| | Buổi có ảnh | Buổi không có ảnh |
+|---|---|---|
+| Nền | Ảnh phủ kín trang, tối dần ở chân | Gradient màu theo danh mục, viền tối nhẹ 4 góc |
+| Khối thông tin (căn trái) | Nằm ở đáy trang | Pill loại · danh mục, tiêu đề, giờ, địa điểm nằm **giữa màn**; tên chủ buổi + mô tả ngắn nằm ở **góc dưới trái** |
+| Cột nút bên phải (chủ buổi · số người · chia sẻ) | Góc dưới phải | Góc dưới phải (giống hệt) |
+
+Dưới tên chủ buổi (ở cả hai bố cục) là mô tả của buổi, rút gọn còn tối đa 120 ký tự / 2 dòng; đọc đủ trong trang chi tiết.
+
+Chạm vào vùng trống của trang để mở chi tiết (không có nút "Xem chi tiết" riêng); nút chia sẻ (biểu tượng hộp có mũi tên lên) để gửi buổi cho bạn bè.
+
 ## 1. Buổi của tôi (M-06)
 
 ### Đọc một thẻ buổi
@@ -11,7 +25,7 @@ Tài liệu này mô tả **cách người dùng thao tác** trên app, viết t
 | Bên trái | Ảnh bìa (thumbnail). Buổi chưa có ảnh thì là ô màu theo danh mục, có chữ cái đầu của danh mục | Nhận ra buổi bằng hình |
 | Dòng 1 | Tiêu đề (tối đa 2 dòng) | |
 | Dòng 2 | Khu vực, ví dụ "Quận 3" | |
-| Dòng 3 (đầu) | 👤 số người, ví dụ "2/4" | Đã có 2 người trên tổng 4 chỗ. Đủ người thì số và icon chuyển **xanh lá**, app không hiện thêm nhãn "Đã đủ" |
+| Dòng 3 (đầu) | 👤 số người, ví dụ "2/4" | Đã có 2 người trên tổng 4 chỗ. Còn chỗ (vẫn tham gia được) thì số và icon **xanh lá**; đủ người thì **trắng**. App không hiện nhãn "Đã đủ" |
 | Dòng 3 (sau) | 🕘 giờ + ngày, ví dụ "20:00 21/12" (không có năm). Buổi không có giờ cố định hiện "Linh động" | Khi nào gặp |
 | Cả thẻ | Ảnh phủ lớp tối, chữ mờ đi. Buổi đã huỷ thì tiêu đề còn bị **gạch ngang** | Buổi đã kết thúc: mờ + gạch ngang = **đã huỷ**, chỉ mờ = **đã qua giờ**. Không có nhãn chữ |
 
