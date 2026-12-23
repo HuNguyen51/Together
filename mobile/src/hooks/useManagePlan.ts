@@ -7,7 +7,7 @@ import { QueryKeys } from './queryKeys';
 
 /**
  * Sau khi sửa / huỷ: ghi ngay chi tiết server trả về vào cache (màn chi tiết đổi tức thì, không nháy),
- * rồi làm mới những nơi khác đang hiện buổi này: Khám phá, Buổi của tôi, chat (có tin báo mới).
+ * rồi làm mới những nơi khác đang hiện buổi này: Khám phá, Buổi của tôi, chat (có tin báo mới), yêu cầu chờ duyệt.
  */
 async function refreshAfterChange(queryClient: QueryClient, planId: string, detail?: PlanDetail) {
   if (detail) queryClient.setQueryData(QueryKeys.plan(planId), detail);
@@ -17,6 +17,8 @@ async function refreshAfterChange(queryClient: QueryClient, planId: string, deta
     queryClient.invalidateQueries({ queryKey: QueryKeys.plans }),
     queryClient.invalidateQueries({ queryKey: QueryKeys.myPlans }),
     queryClient.invalidateQueries({ queryKey: QueryKeys.messages(planId) }),
+    // Buổi vừa huỷ thì các yêu cầu đang chờ của nó không còn trong danh sách chờ duyệt.
+    queryClient.invalidateQueries({ queryKey: QueryKeys.myJoinRequests }),
   ]);
 }
 

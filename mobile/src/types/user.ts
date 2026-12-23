@@ -7,6 +7,14 @@ export type User = {
   avatarUrl: string | null;
 };
 
+/** Body của PATCH /me. Chỉ gửi trường đã đổi; `bio`, `avatarKey` gửi chuỗi rỗng = xoá. */
+export type UpdateProfileRequest = {
+  displayName?: string;
+  bio?: string;
+  /** `key` nhận từ POST /plan-images. */
+  avatarKey?: string;
+};
+
 /** Thông tin rút gọn của một người, đi kèm plan (host, thành viên). */
 export type UserSummary = {
   id: string;

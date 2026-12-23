@@ -1,15 +1,14 @@
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { memo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { SurfaceTone } from '@/constants/backgrounds';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, planCover, Radius, Spacing, StatusColors } from '@/constants/theme';
+import { Colors, FontSize, Spacing, StatusColors } from '@/constants/theme';
 import type { Plan } from '@/types/plan';
 import { formatPlanShortTime } from '@/utils/formatPlan';
 
+import { PlanThumbnail } from './PlanThumbnail';
 import { PressableScale } from './PressableScale';
 import { closeOpenSwipeRow, SwipeActionRow } from './SwipeActionRow';
 
@@ -85,23 +84,9 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'chat') onChatPress?.(plan);
       }}>
-      <LinearGradient colors={planCover(plan.category)} style={styles.swatch}>
-        {plan.thumbnailUrl !== null ? (
-          <Image
-            source={{ uri: plan.thumbnailUrl }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-            cachePolicy="memory-disk"
-            recyclingKey={plan.id}
-          />
-        ) : (
-          <Text style={styles.swatchText}>
-            {(Strings.categories[plan.category] ?? Strings.categories.other).charAt(0)}
-          </Text>
-        )}
+      <PlanThumbnail plan={plan} style={styles.swatch}>
         {closed && <View style={styles.dim} />}
-      </LinearGradient>
+      </PlanThumbnail>
 
       <View style={[styles.body, closed && styles.closed]}>
         <Text style={[styles.title, cancelled && styles.titleCancelled]} numberOfLines={2}>
@@ -165,15 +150,6 @@ const styles = StyleSheet.create({
   swatch: {
     width: 136,
     aspectRatio: 3 / 2,
-    borderRadius: Radius.sm,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatchText: {
-    color: Colors.text,
-    fontSize: FontSize.displayXs,
-    fontWeight: '800',
   },
   body: {
     flex: 1,

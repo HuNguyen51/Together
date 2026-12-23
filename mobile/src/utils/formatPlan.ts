@@ -75,6 +75,11 @@ export function isPlanPast(plan: Pick<Plan, 'kind' | 'startAt'>, now: number = D
   return plan.kind === 'SCHEDULED' && plan.startAt !== null && Date.parse(plan.startAt) < now;
 }
 
+/** Hết chỗ: host không duyệt thêm được ai. */
+export function isPlanFull(plan: Pick<Plan, 'status' | 'memberCount' | 'capacity'>): boolean {
+  return plan.status === 'FULL' || plan.memberCount >= plan.capacity;
+}
+
 /** Host còn sửa / huỷ được không: chưa huỷ, chưa qua giờ (R-07). Server vẫn kiểm tra lại. */
 export function canManagePlan(plan: Pick<Plan, 'kind' | 'startAt' | 'status'>): boolean {
   return plan.status !== 'CANCELLED' && !isPlanPast(plan);

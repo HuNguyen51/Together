@@ -104,6 +104,8 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Nút tròn kính | `GlassSurface interactive` | 52 trong cụm hành động (icon 24, nhãn 12/700 bên dưới); 44 cho nút nổi đơn |
 | Vuốt trái hàng danh sách | `SwipeActionRow` | Một nút phụ, nền `tone.surface` theo phông + viền `borderStrong`; phải có `accessibilityActions` tương đương |
 | Thẻ buổi | `PlanRow` | Không khung, thumbnail 136 (3:2) bo `sm`, tiêu đề 2 dòng; chạm cả thẻ mở chi tiết, vuốt trái ra Vào chat |
+| Ảnh nhỏ của buổi | `PlanThumbnail` | Ảnh hoặc ô màu danh mục, bo `sm`; kích thước do nơi dùng đặt |
+| Yêu cầu tham gia | `JoinRequestRow` | Avatar, tên, lời nhắn, Từ chối / Duyệt (kem); đặt trong thẻ, không tự có khung |
 | Ô tìm kiếm | `KeywordSearchField` | Pill cao ≥ 54, nền `surface`. Không dùng kính |
 | Nhãn trạng thái | `StatusPill` | `tone` lấy màu từ `StatusColors`, nhỏ, căn giữa, chỉ để đọc |
 | Menu ba chấm trên header | `HeaderMenu` | Menu native; việc phá huỷ đặt cuối, `destructive` |

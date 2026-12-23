@@ -79,6 +79,21 @@ function RootNavigator() {
             headerTitleStyle: { color: Colors.text },
           }}
         />
+        {/* M-14: như M-07 nhưng cho mọi buổi mình tạo. Android dùng header đặc để không đè lên danh sách. */}
+        <Stack.Screen
+          name="join-requests"
+          options={{
+            headerShown: true,
+            headerLargeTitle: true,
+            headerTransparent: Platform.OS === 'ios',
+            title: Strings.requests.title,
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: Colors.text,
+            headerLargeTitleStyle: { color: Colors.text },
+            headerTitleStyle: { color: Colors.text },
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
+          }}
+        />
         {/* M-08 Chat: header native. iOS trong suốt (iOS 26 tự vẽ Liquid Glass, tin nhắn cuộn bên dưới);
             Android header đặc để tiêu đề không đè lên tin nhắn. Tiêu đề = tên buổi, đặt trong màn (chat.tsx). */}
         <Stack.Screen
@@ -132,6 +147,19 @@ function RootNavigator() {
             headerBackButtonDisplayMode: 'minimal',
             headerTintColor: Colors.text,
             headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
+          }}
+        />
+        {/* M-13 Sửa hồ sơ (F-04): sheet native. Còn thay đổi chưa lưu thì edit-profile.tsx hỏi lại trước khi đóng. */}
+        <Stack.Screen
+          name="edit-profile"
+          options={{
+            presentation: 'modal',
+            headerShown: true,
+            title: Strings.editProfile.title,
+            headerTintColor: Colors.text,
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
+            headerTitleStyle: { color: Colors.text },
           }}
         />
         {/* M-05: sheet native, vuốt xuống để đóng. */}

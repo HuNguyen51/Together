@@ -16,10 +16,20 @@ type Props = {
   tone?: 'cream' | 'surface' | 'danger';
   /** `small`: nút nhỏ trong hàng danh sách. */
   size?: 'regular' | 'small';
+  /** Câu đọc cho VoiceOver khi nhãn lặp lại trên nhiều dòng; bỏ trống thì đọc `label`. */
+  accessibilityLabel?: string;
 };
 
 /** Nút phụ dạng viên thuốc. Nút chính lime vẫn là PrimaryButton, mỗi màn chỉ một cái. */
-export function SecondaryButton({ label, onPress, disabled = false, loading = false, tone = 'surface', size = 'regular' }: Props) {
+export function SecondaryButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  tone = 'surface',
+  size = 'regular',
+  accessibilityLabel = label,
+}: Props) {
   const cream = tone === 'cream';
   const danger = tone === 'danger';
   return (
@@ -34,6 +44,7 @@ export function SecondaryButton({ label, onPress, disabled = false, loading = fa
       to={Motion.pressScale}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}>
       {loading ? (
         <ActivityIndicator color={cream ? Colors.onCream : danger ? StatusColors.danger.color : Colors.text} size="small" />

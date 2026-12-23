@@ -15,6 +15,8 @@ type AuthContextValue = {
   user: User | null;
   signIn: (auth: AuthResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Ghi lại thông tin tôi vừa sửa vào phiên đang dùng và bản lưu trên máy. */
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -40,6 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     await clearSession();
   }, [queryClient]);
+
+  const updateUser = useCallback((updated: User) => {
+    setUser(updated);
+    // Bản lưu trên máy chỉ để hiện ngay lúc mở app: ghi lỗi cũng không sao, lần mở sau GET /me lấy lại.
+    loadSession()
+      .then((session) => (session === null ? undefined : saveSession(session.token, updated)))
+      .catch(() => undefined);
+  }, []);
 
   // Mở app: đọc token đã lưu để giữ đăng nhập.
   useEffect(() => {
@@ -73,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [signOut]);
 
-  const value = useMemo(() => ({ status, user, signIn, signOut }), [status, user, signIn, signOut]);
+  const value = useMemo(() => ({ status, user, signIn, signOut, updateUser }), [status, user, signIn, signOut, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

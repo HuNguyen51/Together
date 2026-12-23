@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeywordSearchField } from '@/components/KeywordSearchField';
 import { MyPlansFilterBar } from '@/components/MyPlansFilterBar';
+import { PendingRequestsBanner } from '@/components/PendingRequestsBanner';
 import { PlanRow } from '@/components/PlanRow';
 import { closeOpenSwipeRow } from '@/components/SwipeActionRow';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
 import { Colors, Layout, Spacing } from '@/constants/theme';
+import { useMyJoinRequests } from '@/hooks/useJoinRequests';
 import { useMyPlans } from '@/hooks/useMyPlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { QueryKeys } from '@/hooks/queryKeys';
@@ -32,7 +34,7 @@ const TIMES: { key: MyPlansTime; label: string }[] = [
 
 /**
  * M-06 Buổi của tôi (`GET /me/plans?time=`).
- * Trên cùng: ô tìm từ khoá (tạm chưa lọc), rồi bộ lọc native (MyPlansFilterBar):
+ * Trên cùng: dòng "N yêu cầu chờ duyệt" (chỉ khi có người chờ mình duyệt, mở M-14), ô tìm từ khoá (tạm chưa lọc), rồi bộ lọc native (MyPlansFilterBar):
  * - Nhóm: thanh phân đoạn Tôi tạo · Tham gia · Chờ duyệt — luôn chọn đúng một, có số buổi; đổi nhóm không gọi
  *   lại API vì một lần gọi đã trả đủ ba nhóm.
  * - Thời gian: menu Mọi lúc · Sắp tới · Đã qua; lọc ở server.
@@ -49,7 +51,11 @@ export default function MyPlansScreen() {
   const myPlansQuery = useMyPlans(time);
   // Mở lại tab thì tải lại: host có thể vừa duyệt mình ở máy khác.
   useRefetchOnFocus(QueryKeys.myPlansByTime(time));
-  const pull = usePullToRefresh(myPlansQuery.refetch);
+  // Người đang chờ mình duyệt; chưa tải được thì coi như chưa có, không chặn danh sách buổi.
+  const joinRequestsQuery = useMyJoinRequests();
+  useRefetchOnFocus(QueryKeys.myJoinRequests);
+  const pendingCount = joinRequestsQuery.data?.total ?? 0;
+  const pull = usePullToRefresh(() => Promise.all([myPlansQuery.refetch(), joinRequestsQuery.refetch()]));
 
   const data = myPlansQuery.data;
   const plans = data ? data[group] : [];
@@ -87,6 +93,9 @@ export default function MyPlansScreen() {
   // Truyền phần tử (không phải component) để ô nhập không bị dựng lại và mất bàn phím khi gõ.
   const header = (
     <View style={styles.header}>
+      {pendingCount > 0 && (
+        <PendingRequestsBanner count={pendingCount} tone={theme} onPress={() => router.push('/join-requests')} />
+      )}
       <KeywordSearchField
         value={keyword}
         onChangeText={setKeyword}

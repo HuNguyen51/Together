@@ -1,4 +1,4 @@
-import type { PlanStatus } from './plan';
+import type { Plan, PlanStatus } from './plan';
 import type { UserSummary } from './user';
 
 export type JoinRequestStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'WITHDRAWN' | 'LEFT';
@@ -16,6 +16,20 @@ export type JoinRequest = {
 export type JoinRequestListResponse = {
   items: JoinRequest[];
 };
+
+/** Một buổi của tôi kèm những người đang chờ duyệt vào buổi đó (không bao giờ rỗng). */
+export type PlanJoinRequests = {
+  plan: Plan;
+  requests: JoinRequest[];
+};
+
+/** `GET /me/join-requests` (M-14): `total` là tổng số yêu cầu của mọi buổi. */
+export type MyJoinRequestsResponse = {
+  total: number;
+  items: PlanJoinRequests[];
+};
+
+export type JoinDecisionAction = 'approve' | 'decline';
 
 /** Body của `POST /plans/:id/join-requests`. Lời nhắn tuỳ chọn, tối đa 300 ký tự. */
 export type CreateJoinRequestBody = {

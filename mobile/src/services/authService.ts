@@ -1,5 +1,5 @@
 import type { AuthResponse, LoginRequest, RegisterRequest } from '@/types/auth';
-import type { User } from '@/types/user';
+import type { UpdateProfileRequest, User } from '@/types/user';
 
 import { api } from './api';
 
@@ -18,5 +18,11 @@ export async function register(body: RegisterRequest): Promise<AuthResponse> {
 /** GET /me 🔒 — người dùng đang đăng nhập. Dùng để kiểm tra token đã lưu còn dùng được. */
 export async function getMe(): Promise<User> {
   const response = await api.get<User>('/me');
+  return response.data;
+}
+
+/** PATCH /me 🔒 — sửa hồ sơ của tôi, trả về hồ sơ sau khi sửa. */
+export async function updateMe(body: UpdateProfileRequest): Promise<User> {
+  const response = await api.patch<User>('/me', body);
   return response.data;
 }

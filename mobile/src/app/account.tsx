@@ -30,7 +30,7 @@ type Row = {
  * Tài khoản & cài đặt: mở khi bấm avatar ở tab Hồ sơ.
  * Gồm đầu trang (avatar, tên, nút sửa), khối Cài đặt thu gọn được, và Đăng xuất.
  * Vẽ trên cùng phông nền người dùng đã chọn để hai màn liền mạch.
- * Sửa hồ sơ (PATCH /me) và các mục cài đặt chưa có API: bấm vào báo "sắp có".
+ * Bấm avatar hoặc nút bút chì mở sheet Sửa hồ sơ (`/edit-profile`). Các mục cài đặt chưa có API: báo "sắp có".
  */
 export default function AccountScreen() {
   const { signOut } = useAuth();
@@ -39,6 +39,8 @@ export default function AccountScreen() {
   const [settingsOpen, setSettingsOpen] = useState(true);
 
   const showSoon = () => Alert.alert(Strings.account.soonTitle, Strings.account.soonMessage);
+
+  const openEditProfile = () => router.push('/edit-profile');
 
   const confirmSignOut = () => {
     Alert.alert(Strings.account.signOutTitle, Strings.account.signOutMessage, [
@@ -86,7 +88,7 @@ export default function AccountScreen() {
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel={Strings.account.changeAvatar}
-              onPress={showSoon}
+              onPress={openEditProfile}
               style={styles.avatarWrap}>
               <Avatar name={me.displayName} url={me.avatarUrl} size={AVATAR_SIZE} />
               <View style={[styles.avatarBadge, { backgroundColor: theme.tint }]}>
@@ -106,7 +108,7 @@ export default function AccountScreen() {
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel={Strings.account.edit}
-              onPress={showSoon}
+              onPress={openEditProfile}
               style={[styles.editButton, { borderColor: theme.textSecondary }]}>
               <SymbolView name={{ ios: 'pencil', android: 'edit' }} tintColor={Colors.text} size={16} />
             </PressableScale>
