@@ -100,13 +100,13 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Chip trên ảnh | `GlassSurface interactive` trong `GlassContainer` | Đang chọn: `View` nền `cream` |
 | Pill thông tin trên ảnh | `PlanKindPill` | `[chấm còn chỗ] NHÃN │ DANH MỤC`, eyebrow trắng |
 | Nút tròn kính | `GlassSurface interactive` | 52 trong cụm hành động (icon 24, nhãn 12/700 bên dưới); 44 cho nút nổi đơn |
-| Nút tròn đặc trong thẻ | Theo nút chat trong `PlanRow` | 40–42, `surfaceElevated` + viền `borderStrong`, `hitSlop` 8 |
-| Thẻ buổi | `PlanRow` | `surface`, bo `lg`, thumbnail 116×96 bo `md`, tiêu đề 2 dòng, nút chat hoặc chevron |
+| Vuốt trái hàng danh sách | `SwipeActionRow` | Một nút phụ, nền `tone.surface` theo phông + viền `borderStrong`; phải có `accessibilityActions` tương đương |
+| Thẻ buổi | `PlanRow` | Không khung, thumbnail 136 (3:2) bo `sm`, tiêu đề 2 dòng; chạm cả thẻ mở chi tiết, vuốt trái ra Vào chat |
 | Ô tìm kiếm | `KeywordSearchField` | Pill cao ≥ 54, nền `surface`. Không dùng kính |
 | Nhãn trạng thái | `StatusPill` | `tone` lấy màu từ `StatusColors`, nhỏ, căn giữa, chỉ để đọc |
 | Menu ba chấm trên header | `HeaderMenu` | Menu native; việc phá huỷ đặt cuối, `destructive` |
 | Thẻ thành viên | `PlanMembersCard` | Số người · số chỗ, avatar + tên, ghế trống viền đứt |
-| Avatar | `Avatar` | Avatar "nhân vật chính" có vòng viền trắng (2–3pt); hành động phụ là badge tròn 26 màu `theme.tint` |
+| Avatar | `Avatar` | Avatar "nhân vật chính" có vòng viền: Hồ sơ trắng 3pt, chủ buổi trên feed 2pt `theme.tint`; hành động phụ là badge tròn 26 màu `theme.tint` |
 | Trạng thái tải / lỗi / rỗng | `LoadingView`, `ErrorView`, `EmptyView` | Bắt buộc với mọi màn có dữ liệu |
 
 Cần biến thể mới: mở rộng component sẵn có bằng prop, không chép style sang màn khác.

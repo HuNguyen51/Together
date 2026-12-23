@@ -25,24 +25,19 @@ Chạm vào vùng trống của trang để mở chi tiết (không có nút "Xe
 | Bên trái | Ảnh bìa (thumbnail). Buổi chưa có ảnh thì là ô màu theo danh mục, có chữ cái đầu của danh mục | Nhận ra buổi bằng hình |
 | Dòng 1 | Tiêu đề (tối đa 2 dòng) | |
 | Dòng 2 | Khu vực, ví dụ "Quận 3" | |
-| Dòng 3 (đầu) | 👤 số người, ví dụ "2/4" | Đã có 2 người trên tổng 4 chỗ. Còn chỗ (vẫn tham gia được) thì số và icon **xanh lá**; đủ người thì **trắng**. App không hiện nhãn "Đã đủ" |
+| Dòng 3 (đầu) | 👤 số người, ví dụ "2/4" | Đã có 2 người trên tổng 4 chỗ. Buổi còn mở và còn chỗ (vẫn tham gia được) thì số và icon **xanh lá**; đủ người, đã qua hoặc đã huỷ thì **trắng** như chữ thường. App không hiện nhãn "Đã đủ" |
 | Dòng 3 (sau) | 🕘 giờ + ngày, ví dụ "20:00 21/12" (không có năm). Buổi không có giờ cố định hiện "Linh động" | Khi nào gặp |
 | Cả thẻ | Ảnh phủ lớp tối, chữ mờ đi. Buổi đã huỷ thì tiêu đề còn bị **gạch ngang** | Buổi đã kết thúc: mờ + gạch ngang = **đã huỷ**, chỉ mờ = **đã qua giờ**. Không có nhãn chữ |
 
 Thẻ không có khung nền bao quanh, các thẻ tách nhau bằng khoảng trống. Dòng 3 xếp như một bảng hai cột: cột số người rộng cố định, nên icon đồng hồ của các thẻ thẳng hàng từ trên xuống.
 
-### Bấm vào thẻ
+### Thao tác trên thẻ
 
-Mỗi thẻ có **hai vùng bấm**:
+- **Chạm bất cứ đâu** trên thẻ để mở trang chi tiết buổi.
+- **Vuốt thẻ sang trái** để hiện nút **Vào chat** (nhóm Tôi tạo, Tham gia). Buổi đang chờ duyệt chưa có chat nên không vuốt được.
+- Mỗi lúc chỉ một thẻ mở nút. Chạm vào thẻ, cuộn danh sách hoặc vuốt thẻ khác thì nút đóng lại.
 
-| Bấm vào | Buổi mình tạo hoặc đã được duyệt tham gia (nhóm **Tôi tạo**, **Tham gia**) | Buổi đang chờ duyệt (nhóm **Chờ duyệt**) |
-|---|---|---|
-| **Ảnh** | Mở trang chi tiết buổi | Mở trang chi tiết buổi |
-| **Phần còn lại** (tiêu đề, khu vực, giờ, số người) | **Vào thẳng nhóm chat** của buổi | Mở trang chi tiết buổi (chưa được duyệt nên chưa vào chat được) |
-
-Lý do: người đã ở trong buổi thường mở thẻ để nhắn tin, nên chạm vào phần lớn của thẻ là vào chat ngay; muốn xem lại thông tin buổi thì chạm vào ảnh. Buổi đã huỷ vẫn vào chat được, nhưng chỉ đọc lại tin cũ.
-
-Thẻ không còn nút chat tròn riêng.
+Buổi đã huỷ vẫn vào chat được, nhưng chỉ đọc lại tin cũ.
 
 ### Lọc và tìm
 

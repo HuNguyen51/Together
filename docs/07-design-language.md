@@ -61,7 +61,7 @@ Toàn bộ lấy từ `Colors` trong `theme.ts`. Không có chế độ sáng.
 
 | Trạng thái | Màu | Dùng cho |
 |---|---|---|
-| `open` | xanh lá `#3DDC84` | Còn chỗ: chấm trong pill, "còn 2 chỗ", số người trong `PlanRow` |
+| `open` | xanh lá `#3DDC84` | Còn chỗ: chấm trong pill, "còn 2 chỗ", số người trong `PlanRow` (chỉ buổi còn mở) |
 | `pending` | vàng `#FFC45C` | Đang chờ duyệt |
 | `joined` | xanh dương `#6CB6FF` | Đã được nhận vào buổi |
 | `closed` | xám `#9AA1AA` | Đã đủ, đã diễn ra, đã huỷ |
@@ -120,7 +120,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - **Trong một khối**: 16 giữa các phần (tiêu đề → ô tìm → chip), 8 giữa phần tử cùng nhóm (chip với chip, eyebrow với tiêu đề).
 - **Giữa các thẻ trong danh sách**: 12.
 - **Đáy danh sách**: luôn chừa `Layout.tabBarClearance` (120) để thanh tab nổi không che item cuối.
-- **Vùng chạm** tối thiểu 44pt: nút "+" 40 (cùng hàng chip), nút tròn feed 52 (avatar) / 44 (số người, chia sẻ), nút chat trong thẻ 42 + `hitSlop` 8.
+- **Vùng chạm** tối thiểu 44pt: nút "+" 40 (cùng hàng chip), nút tròn feed 52 (avatar) / 44 (số người, chia sẻ).
 
 ---
 
@@ -162,15 +162,15 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 `PlanKindPill` (`GlassSurface` không interactive), padding 12×8: `[chấm còn chỗ] NHÃN │ DANH MỤC`, chữ eyebrow trắng, vạch chia 1×12 `borderStrong`. Chỉ để đọc, không bấm.
 
 ### 7.4 Nút tròn kính
-- **Cụm hành động bên phải feed**: tròn 52, icon 24 semibold, nhãn 12/700 bên dưới, gom trong `GlassContainer` (khoảng cách 16). Phần tử đầu là avatar chủ buổi trong vòng viền trắng 2pt.
+- **Cụm hành động bên phải feed**: tròn 52, icon 24 semibold, nhãn 12/700 bên dưới, gom trong `GlassContainer` (khoảng cách 16). Phần tử đầu là avatar chủ buổi trong vòng viền 2pt màu `theme.tint`.
 - **Thanh tab**: 3 tab chỉ có biểu tượng, không nhãn chữ. **Nút "+"**: `GlassSurface` tròn 40, icon 18, cố định ở cuối hàng chip lọc của Khám phá; màn này không có tiêu đề lớn (mọi nền tảng).
 
 ### 7.5 Nút tròn đặc (trong nội dung)
-- Nút chat trong `PlanRow`: tròn 42, nền `surfaceElevated`, viền `borderStrong`.
+- Nút hiện khi vuốt trái (`SwipeActionRow`): rộng 92, cao bằng thẻ, bo `sm`, nền `theme.surface` theo phông, viền `borderStrong`, biểu tượng trên nhãn.
 - Nút sửa ở Tài khoản: tròn 40, nền trong suốt, viền 1.5 màu `theme.textSecondary`.
 
 ### 7.6 Thẻ
-- **Thẻ buổi (`PlanRow`)**: `surface`, viền `border`, bo 26, padding 12 (phải 16). Trái: thumbnail **116×96** (gần 4:3) bo 18. Giữa: tiêu đề 2 dòng, meta, số người + badge trạng thái. Phải: nút chat hoặc chevron `textMuted`. Bấm cả thẻ co 0.97.
+- **Thẻ buổi (`PlanRow`)**: không khung nền. Trái: thumbnail rộng 136 tỉ lệ 3:2 bo `sm`. Phải: tiêu đề 2 dòng, khu vực, số người + giờ. Chạm cả thẻ (co 0.97) mở chi tiết; vuốt trái hiện nút Vào chat.
 - **Thẻ trên phông** (Hồ sơ, Tài khoản): nền `theme.surface`, viền `theme.border`, bo 26 (thẻ số liệu bo 18).
 - **Badge trạng thái**: pill nhỏ padding 8×2, chữ 11/700. Mặc định `surfaceElevated`/`textSecondary`; trạng thái có nghĩa riêng lấy màu từ `StatusColors`.
 - **Trang chi tiết (thiệp mời)**: nền `PhotoBackdrop` (ảnh đang xem làm mờ mạnh + `Gradients.backdropScrim`, đổi ảnh thì chuyển mờ 500ms), thẻ trên nền này dùng token `OnPhoto` (đen 34%, viền trắng 10%, chữ phụ trắng 78%), nội dung căn giữa, lề 16, cách nhau 12.
@@ -181,7 +181,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 Pill cao tối thiểu 54, nền `surface`, viền `border`, kính lúp `textMuted` bên trái, chữ nhập 17/600. Là nội dung nên **không** dùng kính, không dùng thanh tìm kiếm native.
 
 ### 7.8 Avatar
-Tròn; chưa có ảnh thì chữ cái đầu trên `surfaceElevated`. Avatar "nhân vật chính" (Hồ sơ 112, chủ buổi trên feed) có **vòng viền trắng** (3pt và 2pt). Avatar có hành động phụ thêm **badge tròn 26** màu `theme.tint` viền trắng (Tài khoản: nút đổi ảnh).
+Tròn; chưa có ảnh thì chữ cái đầu trên `surfaceElevated`. Avatar "nhân vật chính" có vòng viền: Hồ sơ (112) **trắng** 3pt, chủ buổi trên feed 2pt màu **`theme.tint`** theo phông nền. Avatar có hành động phụ thêm **badge tròn 26** màu `theme.tint` viền trắng (Tài khoản: nút đổi ảnh).
 
 ### 7.9 Hàng cài đặt
 Thẻ chứa tiêu đề thu gọn được (icon, chữ 17/700, chevron lên/xuống); mỗi hàng: icon `theme.tint` trong cột 28, nhãn 17, gợi ý 12 `textSecondary`, chevron nhỏ. Hàng nguy hiểm (Đăng xuất) là một thẻ riêng, icon và chữ `danger`.
@@ -224,7 +224,7 @@ Thẻ chứa tiêu đề thu gọn được (icon, chữ 17/700, chevron lên/xu
 - **Mặc định giữ nguyên Cinematic Night**: tint là lime, surface/border như app.
 - **Chủ đề màu** (Hải quỳ, Đại dương, Rêu, Hoàng hôn): đáy gradient sáng dần; thẻ là **đen 22% trong suốt** + viền trắng 14% để phông xuyên qua; chữ phụ trắng 72%; tint là màu pastel của phông.
 - **Phông tự tạo**: người dùng chọn 2 màu từ bảng 12 màu; màu giữa trộn 50%, tint = màu đáy pha 45% trắng. Tối đa 3 phông, lưu trên máy.
-- **Đổi theo chủ đề**: nền thẻ, viền thẻ, chữ phụ, icon nhỏ, viền nút phụ, badge avatar, màu vòng xoay kéo-tải-lại. **Không đổi**: chữ chính (luôn trắng), màu nguy hiểm, nút chính.
+- **Đổi theo chủ đề**: nền thẻ, viền thẻ, chữ phụ, icon nhỏ, viền nút phụ, badge avatar, viền avatar chủ buổi trên feed, màu vòng xoay kéo-tải-lại. **Không đổi**: chữ chính (luôn trắng), màu nguy hiểm, nút chính.
 - **Store dùng chung** `useBackgroundTheme()` (không cần Provider). Màn nào muốn theo chủ đề chỉ cần gọi hook và đọc `theme` thay cho `Colors`.
 - Sheet tạo phông dùng `Modal presentationStyle="pageSheet"` (sheet native).
 
