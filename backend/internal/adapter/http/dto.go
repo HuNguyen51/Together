@@ -1,6 +1,7 @@
 package http
 
 import (
+	"strings"
 	"time"
 
 	"together/internal/domain"
@@ -26,6 +27,14 @@ type userResponse struct {
 	DisplayName string  `json:"displayName"`
 	Bio         *string `json:"bio"`
 	AvatarURL   *string `json:"avatarUrl"`
+}
+
+// updateProfileRequest là body của PATCH /api/me (F-04). Trường vắng mặt hoặc null = giữ nguyên.
+// bio, avatarKey gửi "" = xoá.
+type updateProfileRequest struct {
+	DisplayName *string `json:"displayName"`
+	Bio         *string `json:"bio"`
+	AvatarKey   *string `json:"avatarKey"`
 }
 
 type authResponse struct {
@@ -118,12 +127,21 @@ type planDetailResponse struct {
 	PendingCount    int                   `json:"pendingCount"` // chỉ có nghĩa khi myRole = HOST
 }
 
-func toUser(u *domain.User) userResponse {
-	return userResponse{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: u.AvatarURL}
+// avatarURL: ảnh do người dùng upload lưu dạng key → ghép thành URL; URL đầy đủ (dữ liệu mẫu) giữ nguyên.
+func avatarURL(stored *string, urls imageURLs) *string {
+	if stored == nil || strings.Contains(*stored, "://") {
+		return stored
+	}
+	u := urls(*stored)
+	return &u
 }
 
-func toUserSummary(u domain.UserSummary) userSummaryResponse {
-	return userSummaryResponse{ID: u.ID, DisplayName: u.DisplayName, AvatarURL: u.AvatarURL}
+func toUser(u *domain.User, urls imageURLs) userResponse {
+	return userResponse{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: avatarURL(u.AvatarURL, urls)}
+}
+
+func toUserSummary(u domain.UserSummary, urls imageURLs) userSummaryResponse {
+	return userSummaryResponse{ID: u.ID, DisplayName: u.DisplayName, AvatarURL: avatarURL(u.AvatarURL, urls)}
 }
 
 func toPlan(v domain.PlanView, urls imageURLs) planResponse {
@@ -145,7 +163,7 @@ func toPlan(v domain.PlanView, urls imageURLs) planResponse {
 		Capacity:     v.Capacity,
 		MemberCount:  v.MemberCount,
 		Status:       string(v.Status),
-		Host:         toUserSummary(v.Host),
+		Host:         toUserSummary(v.Host, urls),
 	}
 }
 
@@ -156,7 +174,7 @@ func toPlanDetail(d *domain.PlanDetail, urls imageURLs) planDetailResponse {
 	}
 	members := make([]userSummaryResponse, 0, len(d.Members))
 	for _, m := range d.Members {
-		members = append(members, toUserSummary(m))
+		members = append(members, toUserSummary(m, urls))
 	}
 	return planDetailResponse{
 		planResponse:    toPlan(d.PlanView, urls),
@@ -199,6 +217,28 @@ type joinRequestResponse struct {
 
 type joinRequestListResponse struct {
 	Items []joinRequestResponse `json:"items"`
+}
+
+func toJoinRequests(views []domain.JoinRequestView, urls imageURLs) []joinRequestResponse {
+	out := make([]joinRequestResponse, 0, len(views))
+	for _, v := range views {
+		out = append(out, joinRequestResponse{
+			ID: v.ID, Status: string(v.Status), Message: v.Message,
+			CreatedAt: *isoTime(&v.CreatedAt), User: toUserSummary(v.User, urls),
+		})
+	}
+	return out
+}
+
+// pendingGroupResponse: một plan của tôi và các yêu cầu đang chờ trên plan đó (M-14).
+type pendingGroupResponse struct {
+	Plan     planResponse          `json:"plan"`
+	Requests []joinRequestResponse `json:"requests"`
+}
+
+type pendingGroupListResponse struct {
+	Total int                    `json:"total"` // tổng số yêu cầu của mọi nhóm
+	Items []pendingGroupResponse `json:"items"`
 }
 
 // decisionResponse: yêu cầu sau khi duyệt/từ chối + trạng thái plan lúc đó.

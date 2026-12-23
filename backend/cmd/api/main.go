@@ -48,8 +48,9 @@ func run() error {
 	}
 
 	// Nối các lớp.
+	userRepo := postgres.NewUserRepo(db)
 	auth := usecase.NewAuthService(
-		postgres.NewUserRepo(db),
+		userRepo,
 		security.NewBcryptHasher(),
 		security.NewJWTService(cfg.JWTSecret, cfg.TokenTTL),
 	)
@@ -64,7 +65,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr: ":" + cfg.Port,
-		Handler: httpadapter.NewRouter(auth, plans, joins, usecase.NewImageService(files), messages,
+		Handler: httpadapter.NewRouter(auth, usecase.NewProfileService(userRepo, files), plans, joins, usecase.NewImageService(files), messages,
 			httpadapter.Files{Root: files.Root(), PublicBaseURL: cfg.PublicBaseURL}, db),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

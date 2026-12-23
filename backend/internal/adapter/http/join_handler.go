@@ -39,14 +39,23 @@ func (h *joinHandler) listPending(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	items := make([]joinRequestResponse, 0, len(views))
-	for _, v := range views {
-		items = append(items, joinRequestResponse{
-			ID: v.ID, Status: string(v.Status), Message: v.Message,
-			CreatedAt: *isoTime(&v.CreatedAt), User: toUserSummary(v.User),
-		})
+	writeJSON(w, http.StatusOK, joinRequestListResponse{Items: toJoinRequests(views, h.files.urlsFor(r))})
+}
+
+// GET /api/me/join-requests 🔒 → { total, items: [ { plan, requests } ] }: yêu cầu đang chờ trên mọi plan tôi tạo.
+func (h *joinHandler) listAllPending(w http.ResponseWriter, r *http.Request) {
+	groups, err := h.joins.ListAllPending(r.Context(), userIDFrom(r.Context()))
+	if err != nil {
+		writeError(w, r, err)
+		return
 	}
-	writeJSON(w, http.StatusOK, joinRequestListResponse{Items: items})
+	urls := h.files.urlsFor(r)
+	res := pendingGroupListResponse{Items: make([]pendingGroupResponse, 0, len(groups))}
+	for _, g := range groups {
+		res.Total += len(g.Requests)
+		res.Items = append(res.Items, pendingGroupResponse{Plan: toPlan(g.Plan, urls), Requests: toJoinRequests(g.Requests, urls)})
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 // POST /api/join-requests/{id}/approve 🔒 (chỉ host)

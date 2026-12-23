@@ -31,23 +31,39 @@ func (r *JoinRequestRepo) Create(ctx context.Context, jr *domain.JoinRequest) er
 	return err
 }
 
+// joinRequestViewSelect lấy yêu cầu kèm người gửi; đọc bằng scanJoinRequestView.
+const joinRequestViewSelect = `
+	SELECT jr.id, jr.plan_id, jr.user_id, jr.message, jr.status, jr.created_at, jr.updated_at,
+	       u.id, u.display_name, u.avatar_url
+	FROM join_requests jr
+	JOIN users u ON u.id = jr.user_id`
+
+func scanJoinRequestView(row pgx.CollectableRow) (domain.JoinRequestView, error) {
+	var v domain.JoinRequestView
+	err := row.Scan(&v.ID, &v.PlanID, &v.UserID, &v.Message, &v.Status, &v.CreatedAt, &v.UpdatedAt,
+		&v.User.ID, &v.User.DisplayName, &v.User.AvatarURL)
+	return v, err
+}
+
 func (r *JoinRequestRepo) ListPending(ctx context.Context, planID string) ([]domain.JoinRequestView, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT jr.id, jr.plan_id, jr.user_id, jr.message, jr.status, jr.created_at, jr.updated_at,
-		       u.id, u.display_name, u.avatar_url
-		FROM join_requests jr
-		JOIN users u ON u.id = jr.user_id
+	rows, err := r.db.Query(ctx, joinRequestViewSelect+`
 		WHERE jr.plan_id = $1 AND jr.status = 'PENDING'
 		ORDER BY jr.created_at, jr.id`, planID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.JoinRequestView, error) {
-		var v domain.JoinRequestView
-		err := row.Scan(&v.ID, &v.PlanID, &v.UserID, &v.Message, &v.Status, &v.CreatedAt, &v.UpdatedAt,
-			&v.User.ID, &v.User.DisplayName, &v.User.AvatarURL)
-		return v, err
-	})
+	return pgx.CollectRows(rows, scanJoinRequestView)
+}
+
+func (r *JoinRequestRepo) ListPendingByHost(ctx context.Context, hostID string) ([]domain.JoinRequestView, error) {
+	rows, err := r.db.Query(ctx, joinRequestViewSelect+`
+		JOIN plans p ON p.id = jr.plan_id
+		WHERE p.host_id = $1 AND jr.status = 'PENDING'
+		ORDER BY jr.created_at, jr.id`, hostID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanJoinRequestView)
 }
 
 // Decide làm đúng các bước ở docs/03 "Duyệt": transaction, khoá plan FOR UPDATE, đếm thành viên,

@@ -13,7 +13,7 @@ Backend **đã có đủ API** cho trang Hồ sơ, không phải thêm endpoint 
 | Avatar, tên hiển thị, `@username`, giới thiệu (bio) | `GET /api/me` |
 | Số buổi **đã tạo** / **đã tham gia** / **đang chờ** | Độ dài 3 mảng `hosting`, `joined`, `pending` của `GET /api/me/plans` (app đã dùng ở tab Buổi của tôi, nên dùng chung cache) |
 | Ảnh cá nhân | Chưa có trong demo → app hiện "Chưa thêm ảnh" |
-| Sửa hồ sơ | `PATCH /api/me` thuộc bước 6, chưa làm → nút "Chỉnh sửa hồ sơ" chỉ báo "sắp có" |
+| Sửa hồ sơ | Lúc chạy file này chưa có. Đã làm ngày 23/12/2026: [api-calls-sua-ho-so.md](api-calls-sua-ho-so.md) |
 
 `hosting` gồm mọi buổi đã tạo (kể cả đã huỷ / đã qua), `joined` gồm mọi buổi được duyệt, nên số đếm đúng nghĩa "từ trước tới giờ".
 

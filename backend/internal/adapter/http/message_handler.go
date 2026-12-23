@@ -10,6 +10,7 @@ import (
 
 type messageHandler struct {
 	messages *usecase.MessageService
+	files    Files
 }
 
 // GET /api/plans/{id}/messages?after=<ISO time> 🔒 (host + thành viên) → { items }
@@ -29,8 +30,9 @@ func (h *messageHandler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := make([]messageResponse, 0, len(views))
+	urls := h.files.urlsFor(r)
 	for _, v := range views {
-		items = append(items, toMessage(v))
+		items = append(items, toMessage(v, urls))
 	}
 	writeJSON(w, http.StatusOK, messageListResponse{Items: items})
 }
@@ -47,7 +49,7 @@ func (h *messageHandler) send(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toMessage(*v))
+	writeJSON(w, http.StatusCreated, toMessage(*v, h.files.urlsFor(r)))
 }
 
 type sendMessageRequest struct {
@@ -70,9 +72,9 @@ type messageListResponse struct {
 // - Độ dài cố định nên app so sánh / sắp xếp createdAt bằng so sánh chuỗi là đúng thứ tự thời gian.
 const messageTimeLayout = "2006-01-02T15:04:05.000000Z07:00"
 
-func toMessage(v domain.MessageView) messageResponse {
+func toMessage(v domain.MessageView, urls imageURLs) messageResponse {
 	return messageResponse{
 		ID: v.ID, Body: v.Body, CreatedAt: v.CreatedAt.UTC().Format(messageTimeLayout),
-		Sender: toUserSummary(v.Sender),
+		Sender: toUserSummary(v.Sender, urls),
 	}
 }

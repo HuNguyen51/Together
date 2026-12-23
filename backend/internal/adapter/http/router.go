@@ -20,13 +20,13 @@ type Pinger interface {
 }
 
 // NewRouter gắn mọi route dưới /api (docs/03 §2).
-func NewRouter(auth *usecase.AuthService, plans *usecase.PlanService, joins *usecase.JoinService,
+func NewRouter(auth *usecase.AuthService, profiles *usecase.ProfileService, plans *usecase.PlanService, joins *usecase.JoinService,
 	images *usecase.ImageService, messages *usecase.MessageService, files Files, db Pinger) http.Handler {
-	ah := &authHandler{auth: auth}
+	ah := &authHandler{auth: auth, profiles: profiles, files: files}
 	ph := &planHandler{plans: plans, files: files}
 	jh := &joinHandler{joins: joins, files: files}
 	ih := &imageHandler{images: images, files: files}
-	mh := &messageHandler{messages: messages}
+	mh := &messageHandler{messages: messages, files: files}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health(db))
@@ -34,6 +34,8 @@ func NewRouter(auth *usecase.AuthService, plans *usecase.PlanService, joins *use
 	mux.HandleFunc("POST /api/auth/register", ah.register)
 	mux.HandleFunc("POST /api/auth/login", ah.login)
 	mux.HandleFunc("GET /api/me", requireAuth(auth, ah.me))
+	// Sửa hồ sơ (F-04): ảnh đại diện upload qua POST /api/plan-images rồi gửi avatarKey.
+	mux.HandleFunc("PATCH /api/me", requireAuth(auth, ah.updateMe))
 
 	mux.HandleFunc("GET /api/plans", requireAuth(auth, ph.list))
 	mux.HandleFunc("POST /api/plans", requireAuth(auth, ph.create))
@@ -47,6 +49,8 @@ func NewRouter(auth *usecase.AuthService, plans *usecase.PlanService, joins *use
 	mux.HandleFunc("GET /uploads/", serveUploads(files.Root))
 
 	mux.HandleFunc("GET /api/me/plans", requireAuth(auth, jh.myPlans))
+	// Yêu cầu đang chờ trên mọi plan tôi tạo, gom theo plan (M-14).
+	mux.HandleFunc("GET /api/me/join-requests", requireAuth(auth, jh.listAllPending))
 	mux.HandleFunc("POST /api/plans/{id}/join-requests", requireAuth(auth, jh.create))
 	mux.HandleFunc("GET /api/plans/{id}/join-requests", requireAuth(auth, jh.listPending))
 	mux.HandleFunc("POST /api/join-requests/{id}/approve", requireAuth(auth, jh.approve))

@@ -11,7 +11,10 @@ import (
 )
 
 // fakeRequests giả lập R-02: trùng (plan, user) còn hiệu lực → ALREADY_REQUESTED.
-type fakeRequests struct{ items []domain.JoinRequest }
+type fakeRequests struct {
+	items  []domain.JoinRequest
+	byHost map[string][]domain.JoinRequestView
+}
 
 func (f *fakeRequests) Create(_ context.Context, jr *domain.JoinRequest) error {
 	for _, r := range f.items {
@@ -27,6 +30,10 @@ func (f *fakeRequests) Create(_ context.Context, jr *domain.JoinRequest) error {
 
 func (f *fakeRequests) ListPending(context.Context, string) ([]domain.JoinRequestView, error) {
 	return []domain.JoinRequestView{}, nil
+}
+
+func (f *fakeRequests) ListPendingByHost(_ context.Context, hostID string) ([]domain.JoinRequestView, error) {
+	return f.byHost[hostID], nil
 }
 
 func (f *fakeRequests) Decide(context.Context, string, func(domain.JoinState) (domain.JoinChange, error)) (*domain.JoinState, error) {
@@ -78,5 +85,47 @@ func TestListPending_OnlyHost(t *testing.T) {
 	}
 	if _, err := svc.ListPending(context.Background(), planID(1), "host"); err != nil {
 		t.Errorf("host: %v", err)
+	}
+}
+
+func TestListAllPending(t *testing.T) {
+	svc, plans, reqs := newJoins()
+	plans.hosted = []domain.PlanView{
+		openView("open", time.Hour, domain.PlanStatusOpen),
+		scheduledView("tomorrow", 24*time.Hour, domain.PlanStatusOpen),
+		scheduledView("in-2h-full", 2*time.Hour, domain.PlanStatusFull),
+		scheduledView("no-request", time.Hour, domain.PlanStatusOpen),
+		scheduledView("cancelled", 48*time.Hour, domain.PlanStatusCancelled),
+		scheduledView("yesterday", -24*time.Hour, domain.PlanStatusOpen),
+	}
+	view := func(id, plan string) domain.JoinRequestView {
+		return domain.JoinRequestView{JoinRequest: domain.JoinRequest{ID: id, PlanID: plan, Status: domain.JoinRequestPending}}
+	}
+	reqs.byHost = map[string][]domain.JoinRequestView{"host": {
+		view("r1", "tomorrow"), view("r2", "open"), view("r3", "cancelled"),
+		view("r4", "in-2h-full"), view("r5", "yesterday"), view("r6", "tomorrow"),
+	}}
+
+	groups, err := svc.ListAllPending(context.Background(), "host")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Giờ gần nhất trước, không giờ xếp sau; bỏ buổi đã huỷ, đã qua, không có ai chờ.
+	got := []string{}
+	for _, g := range groups {
+		line := g.Plan.ID + ":"
+		for _, r := range g.Requests {
+			line += " " + r.ID
+		}
+		got = append(got, line)
+	}
+	if want := "in-2h-full: r4|tomorrow: r1 r6|open: r2"; strings.Join(got, "|") != want {
+		t.Errorf("want %q, got %q", want, strings.Join(got, "|"))
+	}
+
+	// Không ai chờ → slice rỗng khác nil.
+	none, err := svc.ListAllPending(context.Background(), "binh")
+	if err != nil || none == nil || len(none) != 0 {
+		t.Errorf("want empty non-nil, got %v %v", none, err)
 	}
 }

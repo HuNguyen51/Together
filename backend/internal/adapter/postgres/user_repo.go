@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"together/internal/domain"
+	"together/internal/usecase"
 )
 
 const uniqueViolation = "23505"
@@ -43,9 +44,20 @@ func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error)
 	return r.getOne(ctx, `SELECT `+userColumns+` FROM users WHERE id = $1`, id)
 }
 
-func (r *UserRepo) getOne(ctx context.Context, sql string, arg any) (*domain.User, error) {
+// UpdateProfile sửa trong một câu lệnh: tham số NULL = giữ nguyên, chuỗi rỗng = xoá giá trị.
+func (r *UserRepo) UpdateProfile(ctx context.Context, id string, c usecase.ProfileChange) (*domain.User, error) {
+	return r.getOne(ctx, `
+		UPDATE users SET
+			display_name = COALESCE($2::text, display_name),
+			bio          = CASE WHEN $3::text IS NULL THEN bio        ELSE NULLIF($3::text, '') END,
+			avatar_url   = CASE WHEN $4::text IS NULL THEN avatar_url ELSE NULLIF($4::text, '') END
+		WHERE id = $1
+		RETURNING `+userColumns, id, c.DisplayName, c.Bio, c.Avatar)
+}
+
+func (r *UserRepo) getOne(ctx context.Context, sql string, args ...any) (*domain.User, error) {
 	var u domain.User
-	err := r.db.QueryRow(ctx, sql, arg).Scan(
+	err := r.db.QueryRow(ctx, sql, args...).Scan(
 		&u.ID, &u.Username, &u.PasswordHash, &u.DisplayName, &u.Bio, &u.AvatarURL, &u.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

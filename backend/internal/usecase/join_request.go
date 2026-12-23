@@ -61,6 +61,40 @@ func (s *JoinService) ListPending(ctx context.Context, planID, viewerID string) 
 	return s.requests.ListPending(ctx, planID)
 }
 
+// PendingGroup là một plan của host kèm các yêu cầu đang chờ trên plan đó (cũ nhất trước, không bao giờ rỗng).
+type PendingGroup struct {
+	Plan     domain.PlanView
+	Requests []domain.JoinRequestView
+}
+
+// ListAllPending gom mọi yêu cầu đang chờ của các plan hostID tạo, theo từng plan (M-14).
+// Bỏ plan đã huỷ / đã qua giờ vì không duyệt được nữa (R-07). Plan đã đủ người vẫn có, để host từ chối.
+// Thứ tự plan như "Sắp tới" ở Buổi của tôi: giờ gần nhất trước, plan không có giờ xếp sau.
+func (s *JoinService) ListAllPending(ctx context.Context, hostID string) ([]PendingGroup, error) {
+	requests, err := s.requests.ListPendingByHost(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	if len(requests) == 0 {
+		return []PendingGroup{}, nil
+	}
+	hosting, err := s.plans.ListHostedBy(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	byPlan := make(map[string][]domain.JoinRequestView)
+	for _, r := range requests {
+		byPlan[r.PlanID] = append(byPlan[r.PlanID], r)
+	}
+	groups := make([]PendingGroup, 0, len(byPlan))
+	for _, plan := range filterByTime(hosting, domain.PlanTimeUpcoming, s.now()) {
+		if waiting := byPlan[plan.ID]; len(waiting) > 0 {
+			groups = append(groups, PendingGroup{Plan: plan, Requests: waiting})
+		}
+	}
+	return groups, nil
+}
+
 // DecisionResult là yêu cầu sau khi xử lý + trạng thái plan lúc đó.
 type DecisionResult struct {
 	Request     domain.JoinRequest

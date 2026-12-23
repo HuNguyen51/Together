@@ -9,7 +9,7 @@ type User struct {
 	PasswordHash string
 	DisplayName  string
 	Bio          *string
-	AvatarURL    *string
+	AvatarURL    *string // key ảnh trong kho ("plans/…") hoặc URL đầy đủ (dữ liệu mẫu); lớp HTTP đổi key thành URL
 	CreatedAt    time.Time
 }
 

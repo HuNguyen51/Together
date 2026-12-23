@@ -49,10 +49,12 @@ Trên điện thoại thật, `localhost` là chính điện thoại, nên phả
 | POST | `/api/auth/register` | | `{ username, password, displayName }` → 201 `{ token, user }` |
 | POST | `/api/auth/login` | | `{ username, password }` → 200 `{ token, user }` |
 | GET | `/api/me` | 🔒 | User hiện tại (kiểm tra token) |
+| PATCH | `/api/me` | 🔒 | Sửa hồ sơ: `{ displayName?, bio?, avatarKey? }` → user sau khi sửa. `avatarKey` lấy từ `POST /api/plan-images`; `""` = xoá giới thiệu / ảnh |
 | GET | `/api/plans` | 🔒 | Query: `kind`, `area`, `category`, `q`, `limit` (≤ 50), `cursor` → `{ items, nextCursor }` |
 | POST | `/api/plans` | 🔒 | `{ kind, title, description?, category, area, address?, startAt?, capacity, imageKeys? }` → 201 plan vừa tạo. `imageKeys` ≤ 10, key đầu là thumbnail. `SCHEDULED` bắt buộc `address` + `startAt` ở tương lai; `capacity` 1–20; `startAt` dạng ISO 8601 |
 | GET | `/api/plans/{id}` | 🔒 | Thêm `description`, `members`, `myRole`, `myJoinRequestId`, `pendingCount` (chỉ host) |
 | POST | `/api/plans/{id}/join-requests` | 🔒 | `{ message? }` → 201 `{ id, status }` |
+| GET | `/api/me/join-requests` | 🔒 | `{ total, items: [{ plan, requests }] }` yêu cầu đang chờ trên mọi plan tôi tạo |
 | GET | `/api/plans/{id}/join-requests` | 🔒 | Chỉ host: `{ items }` yêu cầu đang chờ, kèm `user` |
 | POST | `/api/join-requests/{id}/approve` | 🔒 | Chỉ host; transaction + `FOR UPDATE`, tự `FULL` → `{ id, status, planId, planStatus, memberCount }` |
 | POST | `/api/join-requests/{id}/decline` | 🔒 | Chỉ host → như trên |
@@ -64,7 +66,7 @@ Trên điện thoại thật, `localhost` là chính điện thoại, nên phả
 
 🔒 = gửi `Authorization: Bearer <token>`. Lỗi luôn có dạng `{ "error": { "code", "message" } }`.
 
-Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md), [trang hồ sơ](docs/api-calls-ho-so.md), [sửa / huỷ buổi](docs/api-calls-sua-huy.md).
+Kết quả gọi thử các API: [bước 2](docs/api-calls-buoc-2.md), [bước 3](docs/api-calls-buoc-3.md), [bước 4](docs/api-calls-buoc-4.md), [ảnh plan](docs/api-calls-anh-plan.md), [bước 5 — chat](docs/api-calls-buoc-5.md), [trang hồ sơ](docs/api-calls-ho-so.md), [sửa / huỷ buổi](docs/api-calls-sua-huy.md), [sửa hồ sơ](docs/api-calls-sua-ho-so.md), [mọi yêu cầu chờ duyệt](docs/api-calls-yeu-cau-cho-duyet.md).
 
 ## Ảnh plan
 

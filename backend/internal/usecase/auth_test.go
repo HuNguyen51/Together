@@ -39,6 +39,29 @@ func (f *fakeUsers) GetByID(_ context.Context, id string) (*domain.User, error) 
 	return nil, domain.ErrNotFound
 }
 
+func (f *fakeUsers) UpdateProfile(ctx context.Context, id string, c ProfileChange) (*domain.User, error) {
+	u, err := f.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	orNil := func(s *string) *string {
+		if *s == "" {
+			return nil
+		}
+		return s
+	}
+	if c.DisplayName != nil {
+		u.DisplayName = *c.DisplayName
+	}
+	if c.Bio != nil {
+		u.Bio = orNil(c.Bio)
+	}
+	if c.Avatar != nil {
+		u.AvatarURL = orNil(c.Avatar)
+	}
+	return u, nil
+}
+
 type fakeHasher struct{}
 
 func (fakeHasher) Hash(p string) (string, error) { return "hash:" + p, nil }

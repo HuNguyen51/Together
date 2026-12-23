@@ -19,6 +19,15 @@ type UserRepository interface {
 	// GetByUsername / GetByID: không có → domain.ErrNotFound.
 	GetByUsername(ctx context.Context, username string) (*domain.User, error)
 	GetByID(ctx context.Context, id string) (*domain.User, error)
+	// UpdateProfile lưu các trường khác nil rồi trả user sau khi sửa. Không có user → domain.ErrNotFound.
+	UpdateProfile(ctx context.Context, id string, change ProfileChange) (*domain.User, error)
+}
+
+// ProfileChange là thứ cần lưu khi sửa hồ sơ (F-04). nil = giữ nguyên; Bio, Avatar rỗng = xoá (NULL).
+type ProfileChange struct {
+	DisplayName *string
+	Bio         *string
+	Avatar      *string
 }
 
 // PlanFilter là điều kiện cho danh sách plan đang mở. Chuỗi rỗng = không lọc.
@@ -76,6 +85,9 @@ type JoinRequestRepository interface {
 	Create(ctx context.Context, request *domain.JoinRequest) error
 	// ListPending trả các yêu cầu PENDING của plan kèm người gửi, cũ nhất trước.
 	ListPending(ctx context.Context, planID string) ([]domain.JoinRequestView, error)
+	// ListPendingByHost trả mọi yêu cầu PENDING của các plan hostID tạo (kể cả plan đã huỷ/qua giờ)
+	// kèm người gửi, cũ nhất trước.
+	ListPendingByHost(ctx context.Context, hostID string) ([]domain.JoinRequestView, error)
 	// Decide mở một transaction, khoá dòng plan của yêu cầu (SELECT … FOR UPDATE), đọc trạng thái,
 	// gọi decide rồi lưu thay đổi nó trả về. decide trả lỗi → rollback, trả nguyên lỗi đó.
 	// Không có yêu cầu → domain.ErrNotFound.
