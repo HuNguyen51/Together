@@ -115,6 +115,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 | Toàn màn hình (Khám phá) | **16** trái, 12 phải (cụm nút) | Nội dung tràn ảnh, cần gần mép hơn chuẩn |
 | Danh sách dày (Buổi của tôi) | **12** | Thẻ và chip rộng gần sát mép, theo mẫu Hưng gửi |
 | Trang cá nhân, form, sheet | **24** (`Spacing.xl`) | Chuẩn gốc của Cinematic Night, thoáng |
+| Tạo / sửa buổi (`PlanForm`) | **16** (`Spacing.lg`) | Cùng lề với trang chi tiết để hai trang nhìn như một tấm thiệp |
 
 - **Khoảng giữa các khối lớn**: 24 (Hồ sơ, Tài khoản, header Buổi của tôi → danh sách).
 - **Trong một khối**: 16 giữa các phần (tiêu đề → ô tìm → chip), 8 giữa phần tử cùng nhóm (chip với chip, eyebrow với tiêu đề).
@@ -144,6 +145,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 ### 7.1 Nút chính lime (kính nhuộm lime)
 - Nền vẽ bằng `AccentGlass` (`mobile/src/components/AccentGlass.tsx`), **màu theo phông nền đang chọn ở Hồ sơ** (`theme.tint`; phông Mặc định = lime): iOS 26+ là `GlassView` nhuộm nhẹ 22% + `isInteractive`, chữ/icon mang màu nhấn; không có Liquid Glass thì nền đặc màu nhấn, chữ `onAccent`.
 - **Bản đầy đủ** (`PrimaryButton`): rộng hết khung, padding dọc 18, chữ 16/700, mũi tên phải, co 0.98 khi bấm. Dùng ở form, sheet.
+- **Bản ở header** (`SheetHeaderActions`): Huỷ bên trái, Đăng / Lưu bên phải, dùng cho sheet tạo và sửa buổi.
 - **Bản gọn trên ảnh** (CTA feed): ôm nội dung, padding 16×10, chữ 14/800, chevron phải.
 - Đúng **một** nút lime mỗi màn (mỗi trang feed tính là một màn).
 

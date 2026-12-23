@@ -30,6 +30,7 @@ Tài liệu đầy đủ, có giải thích và bảng lệch: `../docs/07-desig
 | **Toàn màn hình** | Ảnh / bìa danh mục tràn viền | `Spacing.lg` (16) trái, `Spacing.md` (12) phải nếu có cụm nút | Nội dung chủ yếu là ảnh, vuốt từng trang |
 | **Danh sách dày** | `Colors.background` phẳng | `Spacing.md` (12) | Danh sách thẻ, chip lọc, tìm kiếm |
 | **Trang cá nhân / form / sheet** | Phông `theme.gradient` (trang cá nhân) hoặc `Colors.background` | `Spacing.xl` (24) | Hồ sơ, tài khoản, cài đặt, form, sheet |
+| **Tạo / sửa buổi** | `PhotoBackdrop` theo ảnh bìa, giống trang chi tiết | `Spacing.lg` (16) | `PlanForm`: ảnh bìa + tên buổi gõ trên ảnh, thẻ `OnPhoto.surface` gom các ô nhập |
 
 Màn mới không thuộc kiểu nào thì hỏi lại trước khi tự đặt nhịp mới.
 
@@ -95,6 +96,7 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Thành phần | Dùng | Quy cách |
 |---|---|---|
 | Nút chính đầy đủ | `PrimaryButton` | Rộng hết khung, lime, mũi tên phải. Form, sheet |
+| Nút Huỷ / xác nhận ở đầu sheet nhập liệu | `SheetHeaderActions` | Header native. Nút xác nhận nền `theme.tint`, tắt khi chưa đủ thông tin; không đặt thêm nút chính ở cuối form |
 | Nút chính gọn trên ảnh | Theo CTA trong `PlanFeedItem` | Ôm nội dung, pill lime, chữ 14/800, chevron phải |
 | Chip trong danh sách | `FilterChip` | Có thể kèm `count`. Nhóm chọn-một và nhóm bật/tắt dùng cùng hình thức |
 | Chip trên ảnh | `GlassSurface interactive` trong `GlassContainer` | Đang chọn: `View` nền `cream` |
