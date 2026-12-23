@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeywordSearchField } from '@/components/KeywordSearchField';
 import { MyPlansFilterBar } from '@/components/MyPlansFilterBar';
 import { PlanRow } from '@/components/PlanRow';
+import { closeOpenSwipeRow } from '@/components/SwipeActionRow';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
 import { Colors, Layout, Spacing } from '@/constants/theme';
@@ -35,7 +36,7 @@ const TIMES: { key: MyPlansTime; label: string }[] = [
  * - Nhóm: thanh phân đoạn Tôi tạo · Tham gia · Chờ duyệt — luôn chọn đúng một, có số buổi; đổi nhóm không gọi
  *   lại API vì một lần gọi đã trả đủ ba nhóm.
  * - Thời gian: menu Mọi lúc · Sắp tới · Đã qua; lọc ở server.
- * Bấm ảnh mở M-04; bấm phần còn lại của thẻ vào chat (Tôi tạo, Tham gia), còn lại mở M-04 (xem PlanRow).
+ * Chạm thẻ mở M-04; vuốt trái thẻ hiện nút Vào chat (Tôi tạo, Tham gia), xem PlanRow.
  * Nền là phông nền người dùng chọn ở tab Hồ sơ; thẻ, ô tìm đổi tông theo (`tone`).
  */
 export default function MyPlansScreen() {
@@ -120,6 +121,7 @@ export default function MyPlansScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          onScrollBeginDrag={closeOpenSwipeRow}
           refreshControl={
             <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />
           }

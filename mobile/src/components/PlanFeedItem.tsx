@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react
 
 import { Strings } from '@/constants/strings';
 import { Colors, FontSize, planCover, Radius, Spacing } from '@/constants/theme';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import type { Plan } from '@/types/plan';
 import { formatPlanTime } from '@/utils/formatPlan';
 
@@ -153,6 +154,7 @@ function PlanInfo({ plan, onOpen, centered = false }: PartProps & { centered?: b
 
 /** Cột nút tròn bên phải (dùng chung): avatar chủ buổi, số người, Gửi. Vị trí giống nhau ở cả hai bố cục. */
 function ActionRail({ plan, onOpen, onShare }: PartProps & { onShare: () => void }) {
+  const { theme } = useBackgroundTheme();
   return (
     // Các nút kính đứng sát nhau nên gom vào GlassContainer để iOS 26 hoà chúng như nút hệ thống.
     <GlassContainer spacing={Spacing.md} style={styles.rail}>
@@ -161,7 +163,7 @@ function ActionRail({ plan, onOpen, onShare }: PartProps & { onShare: () => void
         accessibilityRole="button"
         accessibilityLabel={Strings.plans.hostA11y(plan.host.displayName)}
         onPress={onOpen}>
-        <View style={styles.hostRing}>
+        <View style={[styles.hostRing, { borderColor: theme.tint }]}>
           <Avatar name={plan.host.displayName} url={plan.host.avatarUrl} size={RAIL_BUTTON - 4} />
         </View>
       </PressableScale>
@@ -387,12 +389,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     ...textShadow,
   },
+  // Màu viền = màu nhấn của phông nền người dùng chọn, cùng màu với chip lọc.
   hostRing: {
     width: RAIL_BUTTON,
     height: RAIL_BUTTON,
     borderRadius: Radius.pill,
     borderWidth: 2,
-    borderColor: Colors.text,
     alignItems: 'center',
     justifyContent: 'center',
   },

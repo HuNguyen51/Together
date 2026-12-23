@@ -204,8 +204,6 @@ export const Strings = {
     // Thẻ M-06 hiện "0/4" kèm icon người; đọc màn hình (VoiceOver) dùng câu đầy đủ.
     members: (count: number, capacity: number) => `${count}/${capacity}`,
     membersA11y: (count: number, capacity: number) => `${count} trên ${capacity} người`,
-    openDetail: (title: string) => `Xem chi tiết ${title}`,
-    openChatHint: 'Mở nhanh nhóm chat của buổi',
     openDetailHint: 'Mở trang chi tiết buổi',
     // Bộ lọc M-06: chọn một nhóm, thêm Sắp tới / Đã qua nếu cần (bấm lại để bỏ).
     searchPlaceholder: 'Nhập từ khoá',

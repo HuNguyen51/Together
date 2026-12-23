@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { SurfaceTone } from '@/constants/backgrounds';
@@ -11,14 +11,17 @@ import type { Plan } from '@/types/plan';
 import { formatPlanShortTime } from '@/utils/formatPlan';
 
 import { PressableScale } from './PressableScale';
+import { closeOpenSwipeRow, SwipeActionRow } from './SwipeActionRow';
+
+/** Ngón tay đi ngang quá mức này là vuốt, không phải chạm. */
+const TAP_SLOP = 10;
 
 type Props = {
   plan: Plan;
   /** Mở trang chi tiết buổi (M-04). */
   onPress: (plan: Plan) => void;
   /**
-   * Có thì bấm phần chữ của thẻ sẽ vào thẳng chat (M-08); chỉ truyền cho buổi mình tạo / đã được duyệt.
-   * Không truyền thì bấm chỗ nào trên thẻ cũng mở chi tiết.
+   * Có thì vuốt trái thẻ sẽ hiện nút vào chat (M-08); chỉ truyền cho buổi mình tạo / đã được duyệt.
    */
   onChatPress?: (plan: Plan) => void;
   /** Màu chữ phụ theo phông nền. Bỏ trống thì dùng màu mặc định. */
@@ -41,9 +44,9 @@ function statusLabel(plan: Plan): string | null {
  * Thẻ một buổi ở M-06, không có khung nền bao quanh để thumbnail sát mép và to hơn.
  * Trái: thumbnail (hoặc ô màu theo danh mục). Phải: tiêu đề (tối đa 2 dòng), khu vực, hàng giờ hẹn + số người.
  *
- * Hai vùng bấm (hướng dẫn: docs/08-user-guide.md):
- * - Bấm ảnh: luôn mở trang chi tiết.
- * - Bấm phần còn lại: vào chat nhanh nếu đã ở trong buổi (`onChatPress`), chưa thì mở trang chi tiết.
+ * Thao tác (hướng dẫn: docs/08-user-guide.md):
+ * - Chạm bất cứ đâu: mở trang chi tiết.
+ * - Vuốt trái: hiện nút Vào chat nếu đã ở trong buổi (`onChatPress`). VoiceOver có hành động tương đương.
  *
  * Buổi đã kết thúc không có nhãn, chỉ đổi hiệu ứng: ảnh phủ lớp tối, chữ mờ đi;
  * riêng buổi đã huỷ thì tiêu đề bị gạch ngang để phân biệt với buổi đã qua.
@@ -52,43 +55,55 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
   const status = statusLabel(plan);
   const closed = status !== null;
   const cancelled = plan.status === 'CANCELLED';
-  // Còn chỗ (vẫn tham gia được): số người xanh lá; đủ người: trắng như chữ thường.
-  const full = plan.memberCount >= plan.capacity;
-  const membersColor = full ? Colors.text : StatusColors.open.color;
-  const openDetail = () => onPress(plan);
-  const openBody = onChatPress ? () => onChatPress(plan) : openDetail;
+  // Xanh lá = vẫn tham gia được (còn mở và còn chỗ). Đủ người, đã qua, đã huỷ: màu như chữ thường.
+  const joinable = !closed && plan.memberCount < plan.capacity;
+  const membersColor = joinable ? StatusColors.open.color : Colors.text;
+  const pressStartX = useRef(0);
 
-  return (
-    <View style={styles.row}>
-      <PressableScale
-        onPress={openDetail}
-        accessibilityRole="button"
-        accessibilityLabel={Strings.myPlans.openDetail(plan.title)}>
-        <LinearGradient colors={planCover(plan.category)} style={styles.swatch}>
-          {plan.thumbnailUrl !== null ? (
-            <Image
-              source={{ uri: plan.thumbnailUrl }}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={150}
-              cachePolicy="memory-disk"
-              recyclingKey={plan.id}
-            />
-          ) : (
-            <Text style={styles.swatchText}>
-              {(Strings.categories[plan.category] ?? Strings.categories.other).charAt(0)}
-            </Text>
-          )}
-          {closed && <View style={styles.dim} />}
-        </LinearGradient>
-      </PressableScale>
+  const card = (
+    <PressableScale
+      style={styles.row}
+      onPressIn={(event) => {
+        pressStartX.current = event.nativeEvent.pageX;
+      }}
+      onPress={(event) => {
+        // Thẻ chờ duyệt không có nút để vuốt ra; vuốt nhầm thì không được mở chi tiết.
+        if (Math.abs(event.nativeEvent.pageX - pressStartX.current) > TAP_SLOP) return;
+        // Đang mở nút tuỳ chọn thì chạm vào thẻ chỉ đóng lại, như danh sách native.
+        if (!closeOpenSwipeRow()) onPress(plan);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={[
+        plan.title,
+        plan.area,
+        Strings.myPlans.membersA11y(plan.memberCount, plan.capacity),
+        formatPlanShortTime(plan.startAt),
+      ].join(', ')}
+      accessibilityValue={status !== null ? { text: status } : undefined}
+      accessibilityHint={Strings.myPlans.openDetailHint}
+      accessibilityActions={onChatPress ? [{ name: 'chat', label: Strings.planDetail.openChat }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'chat') onChatPress?.(plan);
+      }}>
+      <LinearGradient colors={planCover(plan.category)} style={styles.swatch}>
+        {plan.thumbnailUrl !== null ? (
+          <Image
+            source={{ uri: plan.thumbnailUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            cachePolicy="memory-disk"
+            recyclingKey={plan.id}
+          />
+        ) : (
+          <Text style={styles.swatchText}>
+            {(Strings.categories[plan.category] ?? Strings.categories.other).charAt(0)}
+          </Text>
+        )}
+        {closed && <View style={styles.dim} />}
+      </LinearGradient>
 
-      <PressableScale
-        style={[styles.body, closed && styles.closed]}
-        onPress={openBody}
-        accessibilityRole="button"
-        accessibilityValue={status !== null ? { text: status } : undefined}
-        accessibilityHint={onChatPress ? Strings.myPlans.openChatHint : Strings.myPlans.openDetailHint}>
+      <View style={[styles.body, closed && styles.closed]}>
         <Text style={[styles.title, cancelled && styles.titleCancelled]} numberOfLines={2}>
           {plan.title}
         </Text>
@@ -98,10 +113,7 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
         {/* Hàng thông tin kẻ như bảng: cột số người rộng cố định + số cùng độ rộng (tabular-nums),
             nên icon đồng hồ của mọi thẻ thẳng một hàng dọc dù "0/1" hay "10/12". */}
         <View style={styles.tags}>
-          <View
-            style={[styles.tag, styles.membersCell]}
-            accessible
-            accessibilityLabel={Strings.myPlans.membersA11y(plan.memberCount, plan.capacity)}>
+          <View style={[styles.tag, styles.membersCell]}>
             <SymbolView name={{ ios: 'person.fill', android: 'person' }} tintColor={membersColor} size={13} />
             <Text style={[styles.tagText, { color: membersColor }]} numberOfLines={1}>
               {Strings.myPlans.members(plan.memberCount, plan.capacity)}
@@ -112,8 +124,21 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
             <Text style={styles.tagText}>{formatPlanShortTime(plan.startAt)}</Text>
           </View>
         </View>
-      </PressableScale>
-    </View>
+      </View>
+    </PressableScale>
+  );
+
+  if (!onChatPress) return card;
+  return (
+    <SwipeActionRow
+      tone={tone}
+      action={{
+        label: Strings.planDetail.openChat,
+        icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum' },
+        onPress: () => onChatPress(plan),
+      }}>
+      {card}
+    </SwipeActionRow>
   );
 }
 
@@ -150,7 +175,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.displayXs,
     fontWeight: '800',
   },
-  // Vùng chữ cao bằng cả thẻ để dễ bấm vào chat nhanh.
   body: {
     flex: 1,
     alignSelf: 'stretch',
