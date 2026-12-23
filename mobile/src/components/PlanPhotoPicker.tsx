@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, StatusColors, Typography } from '@/constants/theme';
 import { MAX_PLAN_PHOTOS, type PlanPhoto } from '@/hooks/usePlanPhotos';
 
 import { PressableScale } from './PressableScale';
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(8,9,11,0.55)',
   },
   overlayFailed: {
-    backgroundColor: 'rgba(255,107,107,0.55)',
+    backgroundColor: StatusColors.danger.overlay,
   },
   coverBadge: {
     position: 'absolute',
@@ -123,7 +123,6 @@ const styles = StyleSheet.create({
   },
   coverBadgeText: {
     ...Typography.eyebrow,
-    fontSize: 9,
     color: Colors.onCream,
   },
   addTile: {

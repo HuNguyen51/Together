@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { SurfaceTone } from '@/constants/backgrounds';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, planCover, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, planCover, Radius, Spacing, StatusColors } from '@/constants/theme';
 import type { Plan } from '@/types/plan';
 import { formatPlanShortTime } from '@/utils/formatPlan';
 
@@ -54,7 +54,7 @@ function PlanRowBase({ plan, onPress, onChatPress, tone }: Props) {
   const cancelled = plan.status === 'CANCELLED';
   // Còn chỗ (vẫn tham gia được): số người xanh lá; đủ người: trắng như chữ thường.
   const full = plan.memberCount >= plan.capacity;
-  const membersColor = full ? Colors.text : Colors.live;
+  const membersColor = full ? Colors.text : StatusColors.open.color;
   const openDetail = () => onPress(plan);
   const openBody = onChatPress ? () => onChatPress(plan) : openDetail;
 

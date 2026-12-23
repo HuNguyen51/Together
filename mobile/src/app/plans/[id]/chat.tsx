@@ -25,7 +25,7 @@ import { GlassSurface } from '@/components/GlassSurface';
 import { PressableScale } from '@/components/PressableScale';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, StatusColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { isAccessError, useMessages, useSendMessage } from '@/hooks/useMessages';
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   error: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.label,
   },
   closedText: {

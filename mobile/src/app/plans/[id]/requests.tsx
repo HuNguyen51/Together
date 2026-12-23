@@ -7,7 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, StatusColors } from '@/constants/theme';
 import { useDecideJoinRequest, useJoinRequests } from '@/hooks/useJoinRequests';
 import { usePlan } from '@/hooks/usePlan';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   fullText: {
-    color: Colors.live,
+    color: StatusColors.closed.color,
     fontSize: FontSize.label,
     fontWeight: '600',
   },

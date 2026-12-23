@@ -6,12 +6,13 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, planCover, Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, FontSize, planCover, Radius, Spacing } from '@/constants/theme';
 import type { Plan } from '@/types/plan';
 import { formatPlanTime } from '@/utils/formatPlan';
 
 import { Avatar } from './Avatar';
 import { GlassSurface } from './GlassSurface';
+import { PlanKindPill } from './PlanKindPill';
 import { PressableScale } from './PressableScale';
 
 type Props = {
@@ -97,24 +98,6 @@ type PartProps = {
   onOpen: () => void;
 };
 
-/**
- * Khối thông tin của một buổi (dùng chung cho cả hai bố cục): pill loại · danh mục, tiêu đề,
- * giờ · khu vực, địa điểm, tên chủ buổi. Luôn căn trái.
- */
-function KindPill({ plan }: { plan: Plan }) {
-  const kindLabel = plan.kind === 'SCHEDULED' ? Strings.plans.kindScheduled : Strings.plans.kindOpen;
-  const category = Strings.categories[plan.category] ?? Strings.categories.other;
-  const isOpen = plan.status === 'OPEN';
-  return (
-    <GlassSurface style={styles.pill}>
-      {isOpen && <View style={styles.liveDot} />}
-      <Text style={styles.pillText}>{kindLabel}</Text>
-      <View style={styles.pillDivider} />
-      <Text style={styles.pillText}>{category.toUpperCase()}</Text>
-    </GlassSurface>
-  );
-}
-
 function HostLine({ plan }: { plan: Plan }) {
   const description = shortDescription(plan.description);
   return (
@@ -133,13 +116,17 @@ function HostLine({ plan }: { plan: Plan }) {
 }
 
 /**
+ * Khối thông tin của một buổi (dùng chung cho cả hai bố cục): pill loại · danh mục, tiêu đề,
+ * giờ · khu vực, địa điểm, tên chủ buổi. Luôn căn trái.
  * centered: dùng cho bố cục không ảnh. Khi đó tên chủ buổi không nằm ở đây
  * mà nằm riêng ở góc dưới trái (xem TextLayout).
  */
 function PlanInfo({ plan, onOpen, centered = false }: PartProps & { centered?: boolean }) {
   return (
     <View style={[styles.info, centered && styles.infoCentered]} pointerEvents="box-none">
-      <KindPill plan={plan} />
+      <View style={styles.pill}>
+        <PlanKindPill plan={plan} />
+      </View>
 
       <Text style={styles.title} numberOfLines={4}>
         {plan.title}
@@ -331,28 +318,7 @@ const styles = StyleSheet.create({
     flex: 0,
   },
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
     marginBottom: Spacing.xs,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.live,
-  },
-  pillText: {
-    ...Typography.eyebrow,
-    color: Colors.text,
-  },
-  pillDivider: {
-    width: 1,
-    height: 12,
-    backgroundColor: Colors.borderStrong,
   },
   title: {
     color: Colors.text,

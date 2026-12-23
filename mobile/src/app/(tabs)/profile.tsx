@@ -243,6 +243,8 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     ...Typography.eyebrow,
+    // Ba thẻ chia nhau một hàng nên giãn chữ hẹp hơn, để "ĐANG CHỜ" không bị cắt.
+    letterSpacing: 0.4,
     flexShrink: 1,
   },
   statValue: {

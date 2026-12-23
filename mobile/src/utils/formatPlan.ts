@@ -49,7 +49,7 @@ export function formatPlanShortTime(startAt: string | null): string {
   return `${time} ${day}`;
 }
 
-/** "2 chỗ" hoặc "Đã đủ". */
+/** "còn 2 chỗ" hoặc "đã đủ người", viết thường để nối vào dòng giờ · khu vực. */
 export function formatSlots(plan: Plan): string {
   if (plan.status === 'FULL') return Strings.plans.slotsFull;
   return Strings.plans.slotsLeft(Math.max(0, plan.capacity - plan.memberCount));

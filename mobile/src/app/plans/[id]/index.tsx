@@ -1,50 +1,54 @@
+import RNMaskedView from '@react-native-masked-view/masked-view';
 import { isAxiosError } from 'axios';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState, type ComponentType, type ReactElement } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
-import { GlassSurface } from '@/components/GlassSurface';
+import { HeaderMenu } from '@/components/HeaderMenu';
+import type { HeaderMenuItem } from '@/components/HeaderMenu.types';
+import { PhotoBackdrop } from '@/components/PhotoBackdrop';
 import { PageDots, PhotoCarousel } from '@/components/PhotoCarousel';
 import { PhotoViewer } from '@/components/PhotoViewer';
+import { PlanMembersCard } from '@/components/PlanMembersCard';
+import { PressableScale } from '@/components/PressableScale';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SecondaryButton } from '@/components/SecondaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
+import { StatusPill } from '@/components/StatusPill';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Gradients, Motion, planCover, Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, FontSize, Gradients, Motion, OnPhoto, Radius, Spacing } from '@/constants/theme';
 import { usePlan } from '@/hooks/usePlan';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { QueryKeys } from '@/hooks/queryKeys';
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
 import type { PlanDetail } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
-import { canManagePlan, formatPlanTime, formatSlots, isPlanPast } from '@/utils/formatPlan';
+import { canManagePlan, formatPlanTime, isPlanPast } from '@/utils/formatPlan';
+import { sharePlan } from '@/utils/sharePlan';
 
-/** Chiều cao phần bìa gradient ở đầu màn (plan không có ảnh). */
+/** Chiều cao phần đầu trang (tiêu đề nằm ở đáy) khi buổi không có ảnh. */
 const COVER_HEIGHT = 300;
-/** Có ảnh thì cho bìa cao hơn để ảnh đáng xem. */
-const PHOTO_COVER_HEIGHT = 400;
+/** Có ảnh thì phần đầu cao hơn để ảnh đáng xem. */
+const PHOTO_COVER_HEIGHT = 480;
 
-// Scrim bìa ảnh: trong suốt ở trên, tối dần cho chữ, kết thúc đúng màu nền trang để chân ảnh tan vào nền
-// (không lộ vạch cắt giữa ảnh và phần nội dung bên dưới).
-const PHOTO_SCRIM = {
-  colors: ['rgba(8,9,11,0)', 'rgba(8,9,11,0.45)', 'rgba(8,9,11,0.88)', Colors.background],
-  locations: [0.3, 0.6, 0.88, 1],
-} as const;
-// Bìa gradient (buổi không có ảnh): kết thúc đúng màu nền trang để không lộ đường cắt.
-const NO_PHOTO_SCRIM = {
-  colors: [...Gradients.cardScrim.colors, Colors.background],
-  locations: [...Gradients.cardScrim.locations, 1],
-} as const;
+// Kiểu khai báo của masked-view 0.3.2 không khớp kiểu JSX của RN 0.88; ép lại về đúng props dùng.
+const MaskedView = RNMaskedView as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
+
+/** Mô tả dài hơn mức này thì thu gọn, để khối trạng thái và nút tham gia không bị đẩy quá xa. */
+const LONG_DESCRIPTION_CHARS = 320;
+const LONG_DESCRIPTION_BREAKS = 6;
+const COLLAPSED_LINES = 5;
+
+const HOST_AVATAR = 48;
 
 /**
- * M-04 Chi tiết bài đăng. Nút chính đổi theo `myRole` (docs/04): NONE → Xin tham gia, PENDING → Đang chờ,
- * MEMBER → Vào chat, HOST → Xem yêu cầu (n) + Vào chat (M-08) + Sửa buổi, cuối trang có "Huỷ buổi này" (F-14).
- * Buổi đã huỷ / đã qua: ai cũng thấy thông báo đóng; host và thành viên vẫn xem lại được chat.
- * Header là header native trong suốt (khai báo ở `app/_layout.tsx`).
+ * M-04 Chi tiết bài đăng, trình bày như một tấm thiệp mời: ảnh bìa tan vào nền cùng màu với ảnh, tiêu đề · giờ · nơi
+ * căn giữa, một dòng trạng thái hoặc nút chính theo `myRole` (docs/04), thẻ lời rủ của chủ buổi, thẻ thành viên.
+ * Chat, chia sẻ, sửa, huỷ (F-14) nằm trong menu ba chấm ở góc phải header native trong suốt
+ * (header khai báo ở `app/_layout.tsx`).
  */
 export default function PlanDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -90,11 +94,27 @@ export default function PlanDetailScreen() {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+/** Mô tả của chủ buổi; dài quá thì thu gọn kèm "Xem thêm". */
+function Description({ text }: { text: string | null }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!text) return <Text style={styles.muted}>{Strings.planDetail.noDescription}</Text>;
+
+  const long = text.length > LONG_DESCRIPTION_CHARS || text.split('\n').length > LONG_DESCRIPTION_BREAKS;
   return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View style={styles.description}>
+      <Text style={styles.paragraph} numberOfLines={long && !expanded ? COLLAPSED_LINES : undefined}>
+        {text}
+      </Text>
+      {long && (
+        <PressableScale
+          hitSlop={Spacing.md}
+          accessibilityRole="button"
+          onPress={() => setExpanded((value) => !value)}>
+          <Text style={styles.readMoreText}>
+            {expanded ? Strings.planDetail.readLess : Strings.planDetail.readMore}
+          </Text>
+        </PressableScale>
+      )}
     </View>
   );
 }
@@ -109,15 +129,7 @@ function closedReason(plan: PlanDetail): string | null {
 
 /** Huỷ / đã qua giờ: buổi không còn hoạt động, khác với "đã đủ người" (vẫn hoạt động bình thường). */
 function endedReason(plan: PlanDetail): string | null {
-  return plan.status === 'FULL' ? null : closedReason(plan);
-}
-
-function ClosedNote({ text }: { text: string }) {
-  return (
-    <View style={styles.closedNote}>
-      <Text style={styles.closedText}>{text}</Text>
-    </View>
-  );
+  return plan.status === 'CANCELLED' || isPlanPast(plan) ? closedReason(plan) : null;
 }
 
 function openChat(planId: string) {
@@ -125,82 +137,88 @@ function openChat(planId: string) {
 }
 
 /**
- * Khối hành động theo `myRole`. Mỗi màn chỉ một nút lime:
- * Xin tham gia (khách), Xem yêu cầu (host), Vào chat (thành viên).
+ * Một dòng duy nhất dưới tiêu đề theo `myRole`: nhãn trạng thái nhỏ, hoặc nút chính nếu còn việc cần làm.
+ * Các việc khác (chat, chia sẻ, sửa, huỷ) nằm trong menu ba chấm, xem `menuItems`.
  */
-function PlanActions({ plan }: { plan: PlanDetail }) {
+function PlanStatus({ plan }: { plan: PlanDetail }) {
   const ended = endedReason(plan);
+  // Buổi đã huỷ / đã qua: yêu cầu không được duyệt nữa (R-07), nên ai cũng chỉ thấy trạng thái đóng.
+  if (ended !== null) return <StatusPill tone="closed" label={ended} />;
+
   switch (plan.myRole) {
     case 'HOST':
-      // Buổi đã huỷ / đã qua: không duyệt, không sửa được nữa (R-07), chỉ còn xem lại chat.
-      if (ended !== null) {
-        return (
-          <View style={styles.actions}>
-            <ClosedNote text={ended} />
-            <SecondaryButton label={Strings.planDetail.reviewChat} onPress={() => openChat(plan.id)} />
-          </View>
-        );
-      }
       return (
-        <View style={styles.actions}>
-          <PrimaryButton
-            label={Strings.planDetail.viewRequests(plan.pendingCount)}
-            onPress={() => router.push({ pathname: '/plans/[id]/requests', params: { id: plan.id } })}
-          />
-          <View style={styles.actionRow}>
-            <View style={styles.actionCell}>
-              <SecondaryButton label={Strings.planDetail.openChat} onPress={() => openChat(plan.id)} />
-            </View>
-            <View style={styles.actionCell}>
-              <SecondaryButton
-                label={Strings.planDetail.edit}
-                onPress={() => router.push({ pathname: '/plans/[id]/edit', params: { id: plan.id } })}
-              />
-            </View>
-          </View>
-        </View>
+        <PrimaryButton
+          label={Strings.planDetail.viewRequests(plan.pendingCount)}
+          onPress={() => router.push({ pathname: '/plans/[id]/requests', params: { id: plan.id } })}
+        />
       );
     case 'MEMBER':
-      if (plan.status === 'CANCELLED') {
-        return (
-          <View style={styles.actions}>
-            <ClosedNote text={Strings.planDetail.closedCancelled} />
-            <SecondaryButton label={Strings.planDetail.reviewChat} onPress={() => openChat(plan.id)} />
-          </View>
-        );
-      }
-      return (
-        <View style={styles.actions}>
-          <PrimaryButton label={Strings.planDetail.openChat} onPress={() => openChat(plan.id)} />
-        </View>
-      );
+      return <StatusPill tone="joined" label={Strings.planDetail.joined} />;
     case 'PENDING':
-      // Buổi đã huỷ thì yêu cầu không bao giờ được duyệt nữa: nói rõ thay vì để "Đang chờ" mãi.
-      if (ended !== null) return <ClosedNote text={ended} />;
-      return (
-        <View style={styles.actions}>
-          <SecondaryButton label={Strings.planDetail.pending} disabled />
-          <Text style={styles.actionHint}>{Strings.planDetail.pendingHint}</Text>
-        </View>
-      );
+      return <StatusPill tone="pending" label={Strings.planDetail.pending} />;
     default: {
       const reason = closedReason(plan);
-      if (reason !== null) return <ClosedNote text={reason} />;
+      if (reason !== null) return <StatusPill tone="closed" label={reason} />;
       return (
-        <View style={styles.actions}>
-          <PrimaryButton
-            label={Strings.planDetail.join}
-            onPress={() => router.push({ pathname: '/plans/[id]/join', params: { id: plan.id } })}
-          />
-        </View>
+        <PrimaryButton
+          label={Strings.planDetail.join}
+          onPress={() => router.push({ pathname: '/plans/[id]/join', params: { id: plan.id } })}
+        />
       );
     }
   }
 }
 
+/** Việc làm được với buổi này, hiện trong menu ba chấm. Chỉ liệt kê việc người xem thật sự làm được. */
+function menuItems(plan: PlanDetail): HeaderMenuItem[] {
+  const items: HeaderMenuItem[] = [];
+  const ended = endedReason(plan) !== null;
+  const isHost = plan.myRole === 'HOST';
+
+  if (isHost || plan.myRole === 'MEMBER') {
+    // Buổi đã qua thì thành viên vẫn nhắn tiếp được; đã huỷ thì chỉ đọc lại.
+    const readOnly = plan.status === 'CANCELLED' || (isHost && ended);
+    items.push({
+      key: 'chat',
+      label: readOnly ? Strings.planDetail.reviewChat : Strings.planDetail.openChat,
+      icon: 'bubble.left.and.bubble.right',
+      onPress: () => openChat(plan.id),
+    });
+  }
+  // Buổi đã huỷ / đã qua thì không còn gì để rủ.
+  if (!ended) {
+    items.push({
+      key: 'share',
+      label: Strings.planDetail.share,
+      icon: 'square.and.arrow.up',
+      onPress: () => sharePlan(plan),
+    });
+  }
+  if (isHost && canManagePlan(plan)) {
+    items.push(
+      {
+        key: 'edit',
+        label: Strings.planDetail.edit,
+        icon: 'pencil',
+        onPress: () => router.push({ pathname: '/plans/[id]/edit', params: { id: plan.id } }),
+      },
+      // Bấm vào còn một bước xác nhận ở sheet huỷ.
+      {
+        key: 'cancel',
+        label: Strings.planDetail.cancelPlan,
+        icon: 'xmark.circle',
+        destructive: true,
+        onPress: () => router.push({ pathname: '/plans/[id]/cancel', params: { id: plan.id } }),
+      },
+    );
+  }
+  return items;
+}
+
 type ContentProps = {
   plan: PlanDetail;
-  /** true khi `plan` là bản tạm lấy từ cache list: chưa có vai trò, mô tả, thành viên. */
+  /** true khi `plan` là bản tạm lấy từ cache list: chưa có vai trò, thành viên. */
   detailLoading: boolean;
   refreshing: boolean;
   onRefresh: () => void;
@@ -208,123 +226,84 @@ type ContentProps = {
 
 function PlanDetailContent({ plan, detailLoading, refreshing, onRefresh }: ContentProps) {
   const insets = useSafeAreaInsets();
-  const kindLabel = plan.kind === 'SCHEDULED' ? Strings.plans.kindScheduled : Strings.plans.kindOpen;
+  const ended = endedReason(plan) !== null;
+  const menu = menuItems(plan);
   const images = plan.images ?? [];
   const hasPhotos = images.length > 0;
   const [photoIndex, setPhotoIndex] = useState(0);
+  // Host vừa bỏ bớt ảnh thì vị trí cũ có thể vượt quá số ảnh còn lại.
+  const currentPhoto = Math.max(0, Math.min(photoIndex, images.length - 1));
   // Chạm ảnh bìa: mở trình xem toàn màn tại ảnh đó (null = đóng).
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   return (
     <View style={styles.root}>
+      <PhotoBackdrop photoUrl={images[currentPhoto]?.url ?? plan.thumbnailUrl} category={plan.category} />
+      {menu.length > 0 && <HeaderMenu items={menu} accessibilityLabel={Strings.planDetail.menu} />}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xxxl }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.textSecondary} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.text} />}>
         {/*
-          Bìa: có ảnh → băng ảnh vuốt trái/phải; không có → gradient theo danh mục như cũ.
-          Trên cùng là scrim rồi tiêu đề (không đặt chữ thẳng lên ảnh khi chưa có scrim).
-          Scrim và chữ để pointerEvents="none" để cú vuốt đi xuống băng ảnh bên dưới.
+          Có ảnh: băng ảnh vuốt trái/phải, chân ảnh trong suốt dần để tan vào nền cùng màu phía sau.
+          Không có ảnh: nền gradient của danh mục đã phủ cả trang.
+          Chữ để pointerEvents="none" để cú vuốt đi xuống băng ảnh bên dưới.
         */}
-        <View style={[styles.cover, { height: hasPhotos ? PHOTO_COVER_HEIGHT : COVER_HEIGHT }]}>
-          {hasPhotos ? (
-            <View style={StyleSheet.absoluteFill}>
+        <View style={[styles.cover, { minHeight: hasPhotos ? PHOTO_COVER_HEIGHT : COVER_HEIGHT }]}>
+          {hasPhotos && (
+            <MaskedView
+              style={styles.photo}
+              maskElement={
+                <LinearGradient
+                  colors={['#000', '#000', 'transparent']}
+                  locations={[0, 0.5, 0.92]}
+                  style={StyleSheet.absoluteFill}
+                />
+              }>
               <PhotoCarousel
-              images={images}
-              height={PHOTO_COVER_HEIGHT}
-              onIndexChange={setPhotoIndex}
-              onPressImage={setViewerIndex}
-              pressLabel={Strings.planDetail.openPhoto}
-            />
-            </View>
-          ) : (
-            <LinearGradient colors={planCover(plan.category)} style={StyleSheet.absoluteFill} />
+                images={images}
+                height={PHOTO_COVER_HEIGHT}
+                onIndexChange={setPhotoIndex}
+                onPressImage={setViewerIndex}
+                pressLabel={Strings.planDetail.openPhoto}
+              />
+            </MaskedView>
           )}
-          <LinearGradient
-            colors={hasPhotos ? PHOTO_SCRIM.colors : NO_PHOTO_SCRIM.colors}
-            locations={hasPhotos ? PHOTO_SCRIM.locations : NO_PHOTO_SCRIM.locations}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
+          {hasPhotos && (
+            <LinearGradient
+              colors={Gradients.titleScrim.colors}
+              locations={Gradients.titleScrim.locations}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+          )}
           <View style={styles.coverContent} pointerEvents="none">
-            <GlassSurface style={styles.glassPill}>
-              {plan.status === 'OPEN' && <View style={styles.liveDot} />}
-              <Text style={styles.glassPillText}>
-                {plan.status === 'CANCELLED' ? `${kindLabel} · ${Strings.planDetail.cancelledPill}` : kindLabel}
-              </Text>
-            </GlassSurface>
             <Text style={styles.title}>{plan.title}</Text>
-            <PageDots count={images.length} index={Math.min(photoIndex, images.length - 1)} />
+            <View style={styles.meta}>
+              <Text style={styles.metaText}>
+                {plan.address ? `${formatPlanTime(plan.startAt)} · ${plan.area}` : formatPlanTime(plan.startAt)}
+              </Text>
+              <Text style={styles.metaText}>{plan.address || plan.area}</Text>
+            </View>
+            <PageDots count={images.length} index={currentPhoto} />
           </View>
         </View>
 
         <Animated.View entering={FadeInDown.duration(Motion.enterScreen)} style={styles.body}>
-          {plan.myRole !== 'NONE' && (
-            <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>{Strings.planDetail.role[plan.myRole] ?? Strings.planDetail.role.NONE}</Text>
-            </View>
-          )}
-
-          {detailLoading ? <LoadingView /> : <PlanActions plan={plan} />}
+          {detailLoading ? <LoadingView /> : <PlanStatus plan={plan} />}
 
           <View style={styles.card}>
-            <InfoRow label={Strings.plans.statTime} value={formatPlanTime(plan.startAt)} />
-            <InfoRow label={Strings.planDetail.statAddress} value={plan.address ?? Strings.plans.noAddress} />
-            <InfoRow label={Strings.plans.statArea} value={plan.area} />
-            <InfoRow
-              label={Strings.planDetail.statCategory}
-              value={Strings.categories[plan.category] ?? Strings.categories.other}
-            />
-            <InfoRow label={Strings.plans.statSlots} value={formatSlots(plan)} />
+            <Avatar name={plan.host.displayName} url={plan.host.avatarUrl} size={HOST_AVATAR} />
+            <Text style={styles.hostText}>
+              {!detailLoading && plan.myRole === 'HOST'
+                ? Strings.planDetail.hostIsMe
+                : Strings.planDetail.hostInvites(plan.host.displayName)}
+            </Text>
+            <Description text={plan.description} />
           </View>
 
-          {!detailLoading && (
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>{Strings.planDetail.descriptionLabel}</Text>
-              <Text style={plan.description ? styles.paragraph : styles.muted}>
-                {plan.description ?? Strings.planDetail.noDescription}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>{Strings.planDetail.hostLabel}</Text>
-            <View style={styles.personRow}>
-              <Avatar name={plan.host.displayName} url={plan.host.avatarUrl} size={36} />
-              <Text style={styles.personName}>{plan.host.displayName}</Text>
-            </View>
-          </View>
-
-          {!detailLoading && (
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>
-                {Strings.planDetail.membersLabel(plan.members.length, plan.capacity)}
-              </Text>
-              {plan.members.length === 0 ? (
-                <Text style={styles.muted}>{Strings.planDetail.noMembers}</Text>
-              ) : (
-                plan.members.map((member) => (
-                  <View key={member.id} style={styles.personRow}>
-                    <Avatar name={member.displayName} url={member.avatarUrl} size={36} />
-                    <Text style={styles.personName}>{member.displayName}</Text>
-                  </View>
-                ))
-              )}
-            </View>
-          )}
-
-          {/* Huỷ buổi để cuối trang, tách xa các nút thường dùng, để khó bấm nhầm; bấm vào còn một bước xác nhận. */}
-          {!detailLoading && plan.myRole === 'HOST' && canManagePlan(plan) && (
-            <View style={styles.dangerZone}>
-              <SecondaryButton
-                tone="danger"
-                label={Strings.planDetail.cancelPlan}
-                onPress={() => router.push({ pathname: '/plans/[id]/cancel', params: { id: plan.id } })}
-              />
-              <Text style={styles.actionHint}>{Strings.planDetail.cancelPlanHint}</Text>
-            </View>
-          )}
+          {!detailLoading && <PlanMembersCard plan={plan} ended={ended} />}
         </Animated.View>
       </ScrollView>
       {hasPhotos && <PhotoViewer images={images} startIndex={viewerIndex} onClose={() => setViewerIndex(null)} />}
@@ -348,135 +327,77 @@ const styles = StyleSheet.create({
   cover: {
     justifyContent: 'flex-end',
   },
+  photo: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: PHOTO_COVER_HEIGHT,
+  },
   coverContent: {
-    padding: Spacing.xl,
-    gap: Spacing.md,
-    alignItems: 'flex-start',
-  },
-  glassPill: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs + 2,
-    borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.live,
-  },
-  glassPillText: {
-    ...Typography.eyebrow,
-    color: Colors.text,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: Spacing.xl,
   },
   title: {
     color: Colors.text,
     fontSize: FontSize.displayMd,
-    lineHeight: FontSize.displayMd + 2,
+    lineHeight: FontSize.displayMd + 4,
     fontWeight: '800',
-    letterSpacing: -1.2,
+    letterSpacing: -1,
+    textAlign: 'center',
   },
+  meta: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  metaText: {
+    color: Colors.text,
+    fontSize: FontSize.button,
+    lineHeight: 23,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  // Thẻ rộng gần sát mép như thiệp mời, các khối cách nhau hẹp để đọc thành một cụm.
   body: {
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.xl,
-  },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.liveContainer,
-    borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-  },
-  roleText: {
-    color: Colors.live,
-    fontSize: FontSize.meta,
-    fontWeight: '700',
-  },
-  actions: {
-    gap: Spacing.md,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
-  actionCell: {
-    flex: 1,
-  },
-  dangerZone: {
-    gap: Spacing.sm,
-    marginTop: Spacing.lg,
-  },
-  actionHint: {
-    color: Colors.textMuted,
-    fontSize: FontSize.label,
-    textAlign: 'center',
-  },
-  closedNote: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-  },
-  closedText: {
-    color: Colors.textSecondary,
-    fontSize: FontSize.body,
-    fontWeight: '600',
-    textAlign: 'center',
+    gap: Spacing.md,
   },
   card: {
-    backgroundColor: Colors.surface,
+    alignItems: 'center',
+    backgroundColor: OnPhoto.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: Spacing.lg,
+    borderColor: OnPhoto.border,
+    padding: Spacing.xl,
+    gap: Spacing.sm,
   },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: Spacing.lg,
-    paddingVertical: Spacing.md + 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
-  },
-  infoLabel: {
-    ...Typography.eyebrow,
-  },
-  infoValue: {
-    flexShrink: 1,
+  hostText: {
     color: Colors.text,
-    fontSize: FontSize.bodyStrong,
-    fontWeight: '600',
-    textAlign: 'right',
+    fontSize: FontSize.button,
+    fontWeight: '700',
+    textAlign: 'center',
   },
-  section: {
-    gap: Spacing.md,
-  },
-  sectionLabel: {
-    ...Typography.eyebrow,
+  description: {
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   paragraph: {
     color: Colors.text,
-    fontSize: FontSize.body,
-    lineHeight: 22,
+    fontSize: FontSize.button,
+    lineHeight: 24,
+    textAlign: 'center',
   },
   muted: {
-    color: Colors.textMuted,
+    color: OnPhoto.textSecondary,
     fontSize: FontSize.body,
     lineHeight: 22,
+    textAlign: 'center',
   },
-  personRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  personName: {
-    color: Colors.text,
-    fontSize: FontSize.body,
-    fontWeight: '600',
+  readMoreText: {
+    color: OnPhoto.textSecondary,
+    fontSize: FontSize.bodyStrong,
+    fontWeight: '700',
   },
 });

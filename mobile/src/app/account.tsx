@@ -10,7 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { PressableScale } from '@/components/PressableScale';
 import { ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Motion, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Motion, Radius, Spacing, StatusColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import { useMe } from '@/hooks/useMe';
@@ -155,7 +155,7 @@ export default function AccountScreen() {
           <PressableScale accessibilityRole="button" onPress={confirmSignOut} style={[styles.card, styles.signOut, cardStyle]}>
             <SymbolView
               name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout' }}
-              tintColor={Colors.danger}
+              tintColor={StatusColors.danger.color}
               size={18}
             />
             <Text style={styles.signOutLabel}>{Strings.account.signOut}</Text>
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
   },
   signOutLabel: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.input,
     fontWeight: '600',
   },

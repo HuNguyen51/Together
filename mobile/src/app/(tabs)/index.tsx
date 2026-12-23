@@ -2,7 +2,6 @@ import RNMaskedView from '@react-native-masked-view/masked-view';
 import { GlassContainer } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactElement } from 'react';
@@ -11,7 +10,6 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -34,7 +32,7 @@ import { usePlans } from '@/hooks/usePlans';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import type { Plan, PlanCategory } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
-import { formatPlanTime } from '@/utils/formatPlan';
+import { sharePlan } from '@/utils/sharePlan';
 
 /** Thứ tự chip lọc. `undefined` = "Tất cả". */
 const CATEGORY_FILTERS: (PlanCategory | undefined)[] = [
@@ -114,13 +112,6 @@ export default function PlansScreen() {
     router.push({ pathname: '/plans/[id]', params: { id: plan.id } });
   }, []);
 
-  const sharePlan = useCallback((plan: Plan) => {
-    const link = Linking.createURL(`plans/${plan.id}`);
-    void Share.share({
-      message: Strings.plans.shareMessage(plan.title, formatPlanTime(plan.startAt), plan.area, link),
-    });
-  }, []);
-
   const bottomInset = Layout.tabBarClearance;
 
   const renderPlan: ListRenderItem<Plan> = useCallback(
@@ -134,7 +125,7 @@ export default function PlansScreen() {
         onShare={sharePlan}
       />
     ),
-    [pageHeight, topBarHeight, bottomInset, openPlan, sharePlan],
+    [pageHeight, topBarHeight, bottomInset, openPlan],
   );
 
   // Mọi trang cao bằng nhau nên tính sẵn vị trí: list không phải đo từng trang, nhảy trang không giật.

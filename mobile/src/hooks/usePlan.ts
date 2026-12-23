@@ -8,7 +8,7 @@ import { QueryKeys } from './queryKeys';
 /**
  * Tìm buổi trong cache của Khám phá (mọi bộ lọc) và Buổi của tôi, để màn chi tiết vẽ ngay phần đã biết
  * (bìa, tiêu đề, giờ, khu vực, số chỗ) thay vì hiện vòng xoay. Các trường chỉ chi tiết mới có
- * (mô tả, thành viên, vai trò) để trống; màn chi tiết dựa vào `isPlaceholderData` để chờ phần đó.
+ * (thành viên, vai trò) để trống; màn chi tiết dựa vào `isPlaceholderData` để chờ phần đó.
  */
 function findCachedPlan(queryClient: QueryClient, id: string): PlanDetail | undefined {
   let found: Plan | undefined;
@@ -24,7 +24,6 @@ function findCachedPlan(queryClient: QueryClient, id: string): PlanDetail | unde
   if (!found) return undefined;
   return {
     ...found,
-    description: null,
     // Danh sách chỉ có thumbnail: hiện tạm ảnh đó, đủ bộ ảnh tới khi chi tiết tải xong.
     images: found.thumbnailUrl ? [{ id: 'thumbnail', url: found.thumbnailUrl }] : [],
     members: [],

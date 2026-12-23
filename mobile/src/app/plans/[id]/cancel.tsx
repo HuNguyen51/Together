@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { TextField } from '@/components/TextField';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, StatusColors } from '@/constants/theme';
 import { useCancelPlan } from '@/hooks/useManagePlan';
 import { usePlan } from '@/hooks/usePlan';
 import { getErrorMessage } from '@/utils/errorMessage';
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.meta,
   },
   error: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.label,
   },
 });

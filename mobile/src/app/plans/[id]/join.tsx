@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, StatusColors } from '@/constants/theme';
 import { useSendJoinRequest } from '@/hooks/useJoinRequests';
 import { getErrorMessage } from '@/utils/errorMessage';
 
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.meta,
   },
   error: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.label,
   },
 });

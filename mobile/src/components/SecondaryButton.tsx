@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
-import { Colors, FontSize, Motion, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Motion, Radius, Spacing, StatusColors } from '@/constants/theme';
 
 import { PressableScale } from './PressableScale';
 
@@ -36,7 +36,7 @@ export function SecondaryButton({ label, onPress, disabled = false, loading = fa
       accessibilityRole="button"
       onPress={onPress}>
       {loading ? (
-        <ActivityIndicator color={cream ? Colors.onCream : danger ? Colors.danger : Colors.text} size="small" />
+        <ActivityIndicator color={cream ? Colors.onCream : danger ? StatusColors.danger.color : Colors.text} size="small" />
       ) : (
         <Text
           style={[styles.label, size === 'small' && styles.labelSmall, cream && styles.labelCream, danger && styles.labelDanger]}>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.cream,
   },
   dangerBorder: {
-    borderColor: 'rgba(255, 107, 107, 0.4)',
+    borderColor: StatusColors.danger.border,
   },
   disabled: {
     opacity: 0.4,
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     color: Colors.onCream,
   },
   labelDanger: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
   },
 });

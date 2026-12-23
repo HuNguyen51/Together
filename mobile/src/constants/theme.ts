@@ -14,15 +14,46 @@ export const Colors = {
   glass: 'rgba(255, 255, 255, 0.12)',
   text: '#FFFFFF',
   textSecondary: '#9AA1AA',
-  textMuted: '#666D76',
+  // Sáng vừa đủ để chữ nhỏ đạt tương phản ≥ 4.5:1 trên background, surface và surfaceElevated.
+  textMuted: '#828A94',
   accent: '#C8F14E',
   onAccent: '#0A0F02',
   violet: '#7C5CFF',
   cream: '#EFE6D4',
   onCream: '#16130E',
-  live: '#3DDC84',
-  liveContainer: 'rgba(61, 220, 132, 0.14)',
-  danger: '#FF6B6B',
+} as const;
+
+/**
+ * Bộ màu trạng thái, nguồn duy nhất cho mọi chỗ báo trạng thái trong app. Không viết mã màu trạng thái ở nơi khác.
+ * Mỗi trạng thái có `color` (chữ, biểu tượng, chấm), `container` (nền nhạt) và `border` (viền nhạt).
+ */
+export const StatusColors = {
+  /** Đang mở, còn chỗ. */
+  open: { color: '#3DDC84', container: 'rgba(61, 220, 132, 0.14)', border: 'rgba(61, 220, 132, 0.28)' },
+  /** Đang chờ người khác xử lý (chờ duyệt). */
+  pending: { color: '#FFC45C', container: 'rgba(255, 196, 92, 0.12)', border: 'rgba(255, 196, 92, 0.28)' },
+  /** Đã được nhận vào buổi. */
+  joined: { color: '#6CB6FF', container: 'rgba(108, 182, 255, 0.12)', border: 'rgba(108, 182, 255, 0.28)' },
+  /** Không còn nhận người: đã đủ, đã qua giờ, đã huỷ. */
+  closed: { color: Colors.textSecondary, container: Colors.surface, border: Colors.border },
+  /** Lỗi hoặc việc phá huỷ (huỷ buổi, đăng xuất, xoá). `overlay` để phủ lên ảnh bị lỗi. */
+  danger: {
+    color: '#FF6B6B',
+    container: 'rgba(255, 107, 107, 0.14)',
+    border: 'rgba(255, 107, 107, 0.4)',
+    overlay: 'rgba(255, 107, 107, 0.55)',
+  },
+} as const;
+
+export type StatusTone = keyof typeof StatusColors;
+
+/** Thẻ và chữ phụ đặt trên nền hoà theo ảnh (PhotoBackdrop): đen trong suốt để màu ảnh xuyên qua. */
+export const OnPhoto = {
+  surface: 'rgba(0, 0, 0, 0.34)',
+  /** Nhãn nhỏ có chữ màu: tối hơn thẻ để màu trạng thái đọc rõ trên mọi ảnh. */
+  surfaceStrong: 'rgba(0, 0, 0, 0.5)',
+  border: 'rgba(255, 255, 255, 0.10)',
+  textSecondary: 'rgba(255, 255, 255, 0.78)',
 } as const;
 
 /** Thang 4px. `xl` (24) là lề ngang của mọi màn hình. */
@@ -63,9 +94,9 @@ export const FontSize = {
 /** Nhãn nhỏ in hoa đứng trên mọi tiêu đề. Dùng: `{ ...Typography.eyebrow }`. */
 export const Typography = {
   eyebrow: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.6,
+    letterSpacing: 1.2,
     color: Colors.textMuted,
   },
 } as const;
@@ -75,6 +106,16 @@ export const Gradients = {
   cardScrim: {
     colors: ['rgba(8,9,11,0.55)', 'rgba(8,9,11,0.10)', 'rgba(8,9,11,0.92)'],
     locations: [0, 0.35, 0.78],
+  },
+  /** Sau tiêu đề nằm trên phần chân ảnh đang tan dần: tối nhẹ, nhạt lại ở đáy để không lộ vạch với nền. */
+  titleScrim: {
+    colors: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0)'],
+    locations: [0.45, 0.78, 1],
+  },
+  /** Phủ lên nền ảnh mờ của trang chi tiết: tối vừa để giữ màu ảnh, đậm dần ở nửa dưới nơi có nhiều chữ. */
+  backdropScrim: {
+    colors: ['rgba(0,0,0,0.25)', 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0.52)'],
+    locations: [0, 0.5, 1],
   },
   /** Đè lên ảnh thật (thumbnail, carousel): trong suốt ở trên, đen dần về chân để chữ trắng dễ đọc. */
   photoScrim: {

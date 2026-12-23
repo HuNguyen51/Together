@@ -9,7 +9,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, StatusColors, Typography } from '@/constants/theme';
 import type { usePlanPhotos } from '@/hooks/usePlanPhotos';
 import type { PlanCategory, PlanKind } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
@@ -465,11 +465,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   fieldError: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.meta,
   },
   submitError: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.label,
     textAlign: 'center',
   },

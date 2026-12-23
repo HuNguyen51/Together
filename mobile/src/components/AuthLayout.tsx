@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, FontSize, Motion, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Motion, Spacing, StatusColors } from '@/constants/theme';
 
 import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   error: {
-    color: Colors.danger,
+    color: StatusColors.danger.color,
     fontSize: FontSize.label,
     fontWeight: '600',
     textAlign: 'center',
