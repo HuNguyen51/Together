@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
 import { formatDateLabel, formatTimeLabel } from '@/utils/formatPlan';
 
 import type { DateTimeFieldProps } from './DateTimeField.types';
@@ -15,7 +15,7 @@ type Open = 'none' | 'date' | 'time';
  * Chọn ngày giờ trên Android: hai ô bấm mở hộp thoại chọn ngày / chọn giờ Material 3 native (@expo/ui).
  * iOS dùng `DateTimeField.ios.tsx`.
  */
-export function DateTimeField({ label, value, minimumDate, onChange }: DateTimeFieldProps) {
+export function DateTimeField({ value, minimumDate, onChange }: DateTimeFieldProps) {
   const [open, setOpen] = useState<Open>('none');
 
   // Giữ giờ:phút khi đổi ngày, giữ ngày khi đổi giờ.
@@ -33,8 +33,7 @@ export function DateTimeField({ label, value, minimumDate, onChange }: DateTimeF
   };
 
   return (
-    <View style={styles.block}>
-      <Text style={styles.label}>{label}</Text>
+    <>
       <View style={styles.row}>
         <PressableScale style={styles.box} onPress={() => setOpen('date')}>
           <Text style={styles.value}>{formatDateLabel(value)}</Text>
@@ -67,33 +66,26 @@ export function DateTimeField({ label, value, minimumDate, onChange }: DateTimeF
           )}
         </Host>
       )}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  block: {
-    gap: Spacing.sm,
-  },
-  label: {
-    ...Typography.eyebrow,
-  },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.sm,
   },
   box: {
-    flex: 1,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.lg,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: Colors.glass,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.lg,
   },
   value: {
     color: Colors.text,
-    fontSize: FontSize.input,
+    fontSize: FontSize.button,
     fontWeight: '600',
   },
 });

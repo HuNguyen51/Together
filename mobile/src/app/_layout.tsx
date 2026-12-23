@@ -115,7 +115,9 @@ function RootNavigator() {
             headerShown: true,
             title: Strings.editPlan.title,
             headerTintColor: Colors.text,
-            headerStyle: { backgroundColor: Colors.background },
+            // iOS: header trong suốt để ảnh bìa phủ tới mép trên sheet.
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
             headerTitleStyle: { color: Colors.text },
           }}
         />
@@ -140,7 +142,9 @@ function RootNavigator() {
             headerShown: true,
             title: Strings.createPlan.title,
             headerTintColor: Colors.text,
-            headerStyle: { backgroundColor: Colors.background },
+            // iOS: header trong suốt để ảnh bìa phủ tới mép trên sheet.
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: Colors.background },
             headerTitleStyle: { color: Colors.text },
           }}
         />

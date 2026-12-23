@@ -1,7 +1,9 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, usePreventRemove } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 
 import { defaultStartAt, PlanForm, type PlanFormValues } from '@/components/PlanForm';
+import { Strings } from '@/constants/strings';
 import { useCreatePlan } from '@/hooks/useCreatePlan';
 import { usePlanPhotos } from '@/hooks/usePlanPhotos';
 import type { CreatePlanRequest } from '@/types/plan';
@@ -9,6 +11,7 @@ import type { CreatePlanRequest } from '@/types/plan';
 /**
  * M-05 Tạo bài đăng: chọn loại trước (Có lịch / Tìm bạn), rồi điền thông tin (form chung `PlanForm`).
  * Có lịch mới hiện địa chỉ + ngày giờ. Đăng xong mở M-04 của bài vừa tạo.
+ * Đóng sheet khi đã nhập gì đó thì hỏi lại, tránh vuốt nhầm là mất bài.
  * Ảnh (F-16, không bắt buộc, tối đa 10) được upload ngay khi chọn; lúc đăng chỉ gửi `imageKeys`.
  */
 export default function CreatePlanScreen() {
@@ -25,6 +28,27 @@ export default function CreatePlanScreen() {
     capacity: 2,
   }));
 
+  const [dirty, setDirty] = useState(false);
+  /** Id bài vừa đăng: có rồi thì đóng sheet mà không hỏi. */
+  const [createdId, setCreatedId] = useState<string | null>(null);
+
+  usePreventRemove(dirty && !createMutation.isPending && createdId === null, ({ repeat }) => {
+    Alert.alert(Strings.createPlan.discardTitle, Strings.createPlan.discardMessage, [
+      { text: Strings.createPlan.discardKeep, style: 'cancel' },
+      { text: Strings.createPlan.discardConfirm, style: 'destructive', onPress: repeat },
+    ]);
+  });
+
+  // Đóng sheet rồi mở chi tiết bài vừa tạo, SAU khi việc chặn đóng đã được gỡ hẳn (lý do: xem edit.tsx).
+  useEffect(() => {
+    if (createdId === null) return;
+    const timer = setTimeout(() => {
+      router.back();
+      router.push({ pathname: '/plans/[id]', params: { id: createdId } });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [createdId]);
+
   const handleSubmit = (values: PlanFormValues) => {
     const body: CreatePlanRequest = {
       kind: values.kind,
@@ -40,11 +64,7 @@ export default function CreatePlanScreen() {
       body.startAt = values.startAt.toISOString();
     }
     createMutation.mutate(body, {
-      onSuccess: (plan) => {
-        // Đóng sheet rồi mở chi tiết bài vừa tạo.
-        router.back();
-        router.push({ pathname: '/plans/[id]', params: { id: plan.id } });
-      },
+      onSuccess: (plan) => setCreatedId(plan.id),
     });
   };
 
@@ -56,6 +76,8 @@ export default function CreatePlanScreen() {
       submitting={createMutation.isPending}
       submitError={createMutation.error}
       onSubmit={handleSubmit}
+      onCancel={() => router.back()}
+      onDirtyChange={setDirty}
     />
   );
 }

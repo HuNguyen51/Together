@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { defaultStartAt, PlanForm, type PlanFormValues } from '@/components/PlanForm';
+import { SheetHeaderActions } from '@/components/SheetHeaderActions';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
@@ -25,41 +26,51 @@ export default function EditPlanScreen() {
   // Chờ bản chi tiết thật: bản tạm từ cache danh sách chưa có mô tả, ảnh đủ bộ và vai trò.
   if (planQuery.isPending || (planQuery.isPlaceholderData && planQuery.isFetching)) {
     return (
-      <View style={styles.centered}>
+      <SheetMessage>
         <LoadingView />
-      </View>
+      </SheetMessage>
     );
   }
   if (planQuery.isError || planQuery.data === undefined) {
     return (
-      <View style={styles.centered}>
+      <SheetMessage>
         <ErrorView
           message={getErrorMessage(planQuery.error)}
           onRetry={() => {
             void planQuery.refetch();
           }}
         />
-      </View>
+      </SheetMessage>
     );
   }
 
   const plan = planQuery.data;
   if (plan.myRole !== 'HOST') {
     return (
-      <View style={styles.centered}>
+      <SheetMessage>
         <EmptyView title={Strings.editPlan.notHostTitle} hint={Strings.editPlan.notHostHint} />
-      </View>
+      </SheetMessage>
     );
   }
   if (!canManagePlan(plan)) {
     return (
-      <View style={styles.centered}>
+      <SheetMessage>
         <EmptyView title={Strings.editPlan.closedTitle} hint={Strings.editPlan.closedHint} />
-      </View>
+      </SheetMessage>
     );
   }
   // key: nếu dữ liệu buổi đổi (tải lại) thì dựng lại form từ giá trị mới.
   return <EditPlanForm key={plan.id} plan={plan} />;
+}
+
+/** Sheet khi chưa có form (đang tải, lỗi, không sửa được): vẫn có nút đóng ở đầu. */
+function SheetMessage({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.centered}>
+      <SheetHeaderActions cancelLabel={Strings.editPlan.close} onCancel={() => router.back()} />
+      {children}
+    </View>
+  );
 }
 
 function toFormValues(plan: PlanDetail): PlanFormValues {
@@ -159,6 +170,7 @@ function EditPlanForm({ plan }: { plan: PlanDetail }) {
       submitting={updateMutation.isPending}
       submitError={updateMutation.error}
       onSubmit={handleSubmit}
+      onCancel={() => router.back()}
       onDirtyChange={setDirty}
     />
   );

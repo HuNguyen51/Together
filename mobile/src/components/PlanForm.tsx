@@ -1,18 +1,27 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateTimeField } from '@/components/DateTimeField';
+import { PhotoBackdrop } from '@/components/PhotoBackdrop';
+import { PlanCoverEditor } from '@/components/PlanCoverEditor';
+import { PlanKindPicker } from '@/components/PlanKindPicker';
 import { PlanPhotoPicker } from '@/components/PlanPhotoPicker';
 import { PressableScale } from '@/components/PressableScale';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { TextField } from '@/components/TextField';
+import { SheetHeaderActions } from '@/components/SheetHeaderActions';
+import { StatusPill } from '@/components/StatusPill';
 import { Strings } from '@/constants/strings';
-import { Colors, FontSize, Radius, Spacing, StatusColors, Typography } from '@/constants/theme';
+import { Colors, FontSize, OnPhoto, Radius, Spacing, StatusColors } from '@/constants/theme';
+import { useBackgroundTheme } from '@/hooks/useBackgroundTheme';
 import type { usePlanPhotos } from '@/hooks/usePlanPhotos';
 import type { PlanCategory, PlanKind } from '@/types/plan';
 import { getErrorMessage } from '@/utils/errorMessage';
+
+const KINDS: { key: PlanKind; label: string }[] = [
+  { key: 'SCHEDULED', label: Strings.createPlan.kindScheduledTitle },
+  { key: 'OPEN', label: Strings.createPlan.kindOpenTitle },
+];
 
 const CATEGORIES: PlanCategory[] = [
   'coffee',
@@ -31,6 +40,8 @@ const CATEGORIES: PlanCategory[] = [
 // Giới hạn giống server (backend/internal/usecase/plan.go).
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 1000;
+const AREA_MAX = 100;
+const ADDRESS_MAX = 200;
 const CAPACITY_MIN = 1;
 const CAPACITY_MAX = 20;
 
@@ -67,8 +78,6 @@ export function formChanged(a: PlanFormValues, b: PlanFormValues): boolean {
   );
 }
 
-type FormErrors = Partial<Record<'title' | 'description' | 'area' | 'address' | 'startAt', string>>;
-
 type Props = {
   /** `create`: M-05 Tạo buổi. `edit`: host sửa buổi (F-14): không đổi loại, chỉ lưu khi có thay đổi. */
   mode: 'create' | 'edit';
@@ -79,25 +88,32 @@ type Props = {
   submitting: boolean;
   submitError: unknown;
   onSubmit: (values: PlanFormValues) => void;
+  /** Bấm Huỷ ở đầu sheet. Màn cha lo hỏi lại nếu còn nội dung chưa lưu. */
+  onCancel: () => void;
   /** Báo cho màn cha biết form có thay đổi chưa lưu, để hỏi lại trước khi đóng. */
   onDirtyChange?: (dirty: boolean) => void;
 };
 
 /**
- * Form dùng chung cho tạo buổi (M-05) và sửa buổi (F-14): ảnh, loại bài, tiêu đề, mô tả, danh mục,
- * khu vực, địa chỉ + ngày giờ (chỉ khi Có lịch), số người. Kiểm tra trước ở máy để báo lỗi tiếng Việt
- * theo từng ô; server vẫn kiểm tra lại. Nội dung form nên không dùng glass (liquid-glass-rule §1.2).
+ * Form dùng chung cho tạo buổi (M-05) và sửa buổi (F-14), trình bày như đang soạn tấm thiệp mà người xem sẽ thấy ở
+ * M-04: ảnh bìa + tên buổi ở đầu, nền hoà theo ảnh, rồi loại bài, thẻ thông tin, danh mục, mô tả.
+ * Nút Huỷ và Đăng / Lưu nằm trên header native; nút Đăng chỉ bật khi đủ thông tin bắt buộc, dòng "Còn thiếu"
+ * cho biết cần điền gì. Server vẫn kiểm tra lại.
  */
-export function PlanForm({ mode, initial, photos, memberCount = 0, submitting, submitError, onSubmit, onDirtyChange }: Props) {
+export function PlanForm(props: Props) {
+  const { mode, initial, photos, memberCount = 0, submitting, submitError, onSubmit, onCancel, onDirtyChange } = props;
   const insets = useSafeAreaInsets();
+  const { theme } = useBackgroundTheme();
   const isEdit = mode === 'edit';
   const [values, setValues] = useState(initial);
-  const [showErrors, setShowErrors] = useState(false);
   const [pickError, setPickError] = useState(false);
   // Mốc "bây giờ" lúc mở màn, để chặn chọn giờ trong quá khứ. Server vẫn kiểm tra lại lúc lưu.
   const [now] = useState(() => new Date());
   // Thứ tự ảnh lúc mở form, để biết người dùng có thêm / xoá / đổi ảnh bìa không.
   const [initialPhotoKeys] = useState(() => photos.keys.join('\n'));
+
+  // Danh mục lúc mở form đứng đầu hàng, để khi sửa luôn thấy ngay mục đang chọn mà không phải cuộn tìm.
+  const categories = [initial.category, ...CATEGORIES.filter((item) => item !== initial.category)];
 
   const set = <K extends keyof PlanFormValues>(key: K, value: PlanFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -107,248 +123,263 @@ export function PlanForm({ mode, initial, photos, memberCount = 0, submitting, s
   const minCapacity = Math.max(CAPACITY_MIN, memberCount);
   const startChanged = startAt.getTime() !== initial.startAt.getTime();
 
-  const errors: FormErrors = {};
-  const titleLength = title.trim().length;
-  if (titleLength < 1 || titleLength > TITLE_MAX) errors.title = Strings.createPlan.errors.title;
-  if (description.trim().length > DESCRIPTION_MAX) errors.description = Strings.createPlan.errors.description;
-  if (area.trim().length === 0) errors.area = Strings.createPlan.errors.area;
-  if (isScheduled && address.trim().length === 0) errors.address = Strings.createPlan.errors.address;
+  // Độ dài tối đa đã chặn bằng `maxLength`, nên chỉ còn phải kiểm tra ô bắt buộc và giờ hẹn.
+  const missing: string[] = [];
+  if (title.trim().length === 0) missing.push(Strings.createPlan.titleLabel);
+  if (area.trim().length === 0) missing.push(Strings.createPlan.areaLabel);
+  if (isScheduled && address.trim().length === 0) missing.push(Strings.createPlan.addressLabel);
   // Khi sửa mà không đụng tới giờ thì không bắt lỗi giờ (buổi còn sửa được nghĩa là giờ vẫn ở tương lai).
-  if (isScheduled && (!isEdit || startChanged) && startAt.getTime() <= now.getTime()) {
-    errors.startAt = Strings.createPlan.errors.startAt;
-  }
-  const isValid = Object.keys(errors).length === 0;
+  const startInPast = isScheduled && (!isEdit || startChanged) && startAt.getTime() <= now.getTime();
 
   const photosChanged = photos.keys.join('\n') !== initialPhotoKeys || photos.isUploading || photos.hasFailed;
-  const dirty = formChanged(values, initial) || photosChanged;
+  // Khi tạo: địa chỉ đã gõ rồi chuyển sang Tìm bạn vẫn tính là có nội dung, để thoát thì được hỏi lại.
+  const hiddenAddress = !isEdit && address.trim().length > 0;
+  const dirty = formChanged(values, initial) || photosChanged || hiddenAddress;
+  // Ảnh lỗi phải được thử lại hoặc xoá trước, để không lưu thiếu ảnh mà người dùng không biết.
+  const canSubmit =
+    missing.length === 0 &&
+    !startInPast &&
+    !photos.isUploading &&
+    !photos.hasFailed &&
+    !submitting &&
+    (!isEdit || dirty);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  const handleSubmit = () => {
-    if (!isValid) {
-      setShowErrors(true);
-      return;
-    }
-    // Ảnh lỗi phải được thử lại hoặc xoá trước, để không lưu thiếu ảnh mà người dùng không biết.
-    if (photos.isUploading || photos.hasFailed) return;
-    if (isEdit && !dirty) return;
-    onSubmit(values);
+  // Nút gửi nằm trên header nên lỗi báo bằng hộp thoại: người dùng thấy ngay dù đang cuộn ở đâu.
+  useEffect(() => {
+    if (submitError == null) return;
+    Alert.alert(isEdit ? Strings.editPlan.saveFailed : Strings.createPlan.submitFailed, getErrorMessage(submitError));
+  }, [submitError, isEdit]);
+
+  const addPhotos = () => {
+    setPickError(false);
+    photos.pick().catch(() => setPickError(true));
   };
 
-  const fieldError = (key: keyof FormErrors) =>
-    showErrors && errors[key] !== undefined ? <Text style={styles.fieldError}>{errors[key]}</Text> : null;
+  const idleLabel = isEdit ? Strings.editPlan.save : Strings.createPlan.submit;
+  const busyLabel = isEdit ? Strings.editPlan.saving : Strings.createPlan.submitting;
 
-  const submitLabel = photos.isUploading
-    ? Strings.createPlan.photosUploading
-    : isEdit
-      ? dirty
-        ? Strings.editPlan.save
-        : Strings.editPlan.noChanges
-      : Strings.createPlan.submit;
+  let photoNotice: string | null = null;
+  if (pickError) photoNotice = Strings.createPlan.photosPickFailed;
+  else if (photos.hasFailed) photoNotice = Strings.createPlan.photosFailed;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}>
+    <View style={styles.root}>
+      <PhotoBackdrop photoUrl={photos.photos[0]?.uri ?? null} category={category} />
+      <SheetHeaderActions
+        cancelLabel={Strings.createPlan.cancel}
+        onCancel={onCancel}
+        confirmLabel={submitting ? busyLabel : idleLabel}
+        confirmDisabled={!canSubmit}
+        onConfirm={() => onSubmit(values)}
+      />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl }]}
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xxxl }}
+        // Ảnh bìa phủ cả dưới header trong suốt; bàn phím mở thì iOS tự cuộn tới ô đang nhập.
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        <PlanPhotoPicker
-          photos={photos.photos}
-          onAdd={() => {
-            setPickError(false);
-            photos.pick().catch(() => setPickError(true));
-          }}
-          onRemove={photos.remove}
-          onMakeCover={photos.makeCover}
-          onRetry={photos.retry}
+        <PlanCoverEditor
+          coverUri={photos.photos[0]?.uri ?? null}
+          title={title}
+          titleMaxLength={TITLE_MAX}
+          onChangeTitle={(text) => set('title', text)}
+          onAddPhoto={addPhotos}
         />
-        {pickError && <Text style={styles.fieldError}>{Strings.createPlan.photosPickFailed}</Text>}
 
-        {/* Loại bài: hai thẻ chọn. Không dùng segmented native vì mỗi lựa chọn cần thêm dòng giải thích.
-            Khi sửa chỉ hiện loại hiện tại: đổi loại là đổi hẳn bài đăng, server cũng không cho. */}
-        <View style={styles.section}>
-          <Text style={styles.label}>{Strings.createPlan.kindLabel}</Text>
-          <View style={styles.kindRow}>
-            {(!isEdit || isScheduled) && (
-              <KindOption
-                selected={isScheduled}
-                locked={isEdit}
-                icon={{ ios: 'calendar', android: 'event' }}
-                title={Strings.createPlan.kindScheduledTitle}
-                hint={Strings.createPlan.kindScheduledHint}
-                onPress={() => set('kind', 'SCHEDULED')}
+        <View style={styles.body}>
+          {photos.photos.length > 0 && (
+            <View style={styles.bleed}>
+              <PlanPhotoPicker
+                photos={photos.photos}
+                onAdd={addPhotos}
+                onRemove={photos.remove}
+                onMakeCover={photos.makeCover}
+                onRetry={photos.retry}
               />
+            </View>
+          )}
+          {photos.isUploading && <Text style={styles.note}>{Strings.createPlan.photosUploading}</Text>}
+          {photoNotice !== null && <Text style={styles.error}>{photoNotice}</Text>}
+
+          {/* Khi sửa không cho đổi loại (server cũng không cho): chỉ hiện nhãn có khoá, lời giải thích ở cuối trang. */}
+          {isEdit ? (
+            <StatusPill
+              tone="closed"
+              label={isScheduled ? Strings.createPlan.kindScheduledTitle : Strings.createPlan.kindOpenTitle}
+            />
+          ) : (
+            <>
+              <PlanKindPicker options={KINDS} value={kind} onChange={(next) => set('kind', next)} />
+              <Text style={styles.note}>
+                {isScheduled ? Strings.createPlan.kindScheduledHint : Strings.createPlan.kindOpenHint}
+              </Text>
+            </>
+          )}
+
+          <View style={styles.card}>
+            {isScheduled && (
+              <Row icon={{ ios: 'clock.fill', android: 'schedule' }} label={Strings.createPlan.startAtLabel}>
+                <DateTimeField value={startAt} minimumDate={now} onChange={(date) => set('startAt', date)} />
+                {startInPast && <Text style={styles.rowError}>{Strings.createPlan.startAtPast}</Text>}
+              </Row>
             )}
-            {(!isEdit || !isScheduled) && (
-              <KindOption
-                selected={!isScheduled}
-                locked={isEdit}
-                icon={{ ios: 'person.2', android: 'group' }}
-                title={Strings.createPlan.kindOpenTitle}
-                hint={Strings.createPlan.kindOpenHint}
-                onPress={() => set('kind', 'OPEN')}
-              />
-            )}
-          </View>
-          {isEdit && <Text style={styles.hint}>{Strings.editPlan.kindLocked}</Text>}
-        </View>
-
-        <View style={styles.section}>
-          <TextField
-            label={Strings.createPlan.titleLabel}
-            placeholder={Strings.createPlan.titlePlaceholder}
-            value={title}
-            onChangeText={(text) => set('title', text)}
-            maxLength={TITLE_MAX}
-            autoCapitalize="sentences"
-            autoCorrect
-          />
-          {fieldError('title')}
-        </View>
-
-        <View style={styles.section}>
-          <TextField
-            label={Strings.createPlan.descriptionLabel}
-            placeholder={Strings.createPlan.descriptionPlaceholder}
-            value={description}
-            onChangeText={(text) => set('description', text)}
-            maxLength={DESCRIPTION_MAX}
-            autoCapitalize="sentences"
-            autoCorrect
-            multiline
-          />
-          {fieldError('description')}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>{Strings.createPlan.categoryLabel}</Text>
-          <View style={styles.chips}>
-            {CATEGORIES.map((item) => {
-              const active = item === category;
-              return (
-                <PressableScale
-                  key={item}
-                  style={[styles.chip, active && styles.chipActive]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => set('category', item)}>
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{Strings.categories[item]}</Text>
-                </PressableScale>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <TextField
-            label={Strings.createPlan.areaLabel}
-            placeholder={Strings.createPlan.areaPlaceholder}
-            value={area}
-            onChangeText={(text) => set('area', text)}
-            maxLength={100}
-            autoCapitalize="words"
-          />
-          {fieldError('area')}
-        </View>
-
-        {isScheduled && (
-          <>
-            <View style={styles.section}>
-              <TextField
-                label={Strings.createPlan.addressLabel}
-                placeholder={Strings.createPlan.addressPlaceholder}
-                value={address}
-                onChangeText={(text) => set('address', text)}
-                maxLength={200}
+            <Row icon={{ ios: 'map.fill', android: 'map' }} label={Strings.createPlan.areaLabel} divider={isScheduled}>
+              <TextInput
+                style={styles.input}
+                value={area}
+                onChangeText={(text) => set('area', text)}
+                placeholder={Strings.createPlan.areaPlaceholder}
+                placeholderTextColor={OnPhoto.placeholder}
+                accessibilityLabel={Strings.createPlan.areaLabel}
+                maxLength={AREA_MAX}
                 autoCapitalize="words"
+                returnKeyType="done"
               />
-              {fieldError('address')}
-            </View>
-            <View style={styles.section}>
-              <DateTimeField
-                label={Strings.createPlan.startAtLabel}
-                value={startAt}
-                minimumDate={now}
-                onChange={(date) => set('startAt', date)}
-              />
-              {fieldError('startAt')}
-            </View>
-          </>
-        )}
+            </Row>
+            {isScheduled && (
+              <Row
+                icon={{ ios: 'mappin.circle.fill', android: 'location_on' }}
+                label={Strings.createPlan.addressLabel}
+                divider>
+                <TextInput
+                  style={styles.input}
+                  value={address}
+                  onChangeText={(text) => set('address', text)}
+                  placeholder={Strings.createPlan.addressPlaceholder}
+                  placeholderTextColor={OnPhoto.placeholder}
+                  accessibilityLabel={Strings.createPlan.addressLabel}
+                  maxLength={ADDRESS_MAX}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                />
+              </Row>
+            )}
+            <Row
+              icon={{ ios: 'person.2.fill', android: 'group' }}
+              label={isEdit ? Strings.editPlan.capacityLabel : Strings.createPlan.capacityLabel}
+              divider
+              trailing={
+                <View style={styles.stepper}>
+                  <StepButton
+                    icon={{ ios: 'minus', android: 'remove' }}
+                    label={Strings.createPlan.capacityLess}
+                    disabled={capacity <= minCapacity}
+                    onPress={() => set('capacity', Math.max(minCapacity, capacity - 1))}
+                  />
+                  <StepButton
+                    icon={{ ios: 'plus', android: 'add' }}
+                    label={Strings.createPlan.capacityMore}
+                    disabled={capacity >= CAPACITY_MAX}
+                    onPress={() => set('capacity', Math.min(CAPACITY_MAX, capacity + 1))}
+                  />
+                </View>
+              }>
+              <Text style={styles.value}>{Strings.createPlan.capacityValue(capacity)}</Text>
+              {/* Giải thích vì sao nút bớt bị tắt: số chỗ không giảm dưới số người đã tham gia. */}
+              {isEdit && memberCount > 0 && (
+                <Text style={styles.rowHint}>{Strings.editPlan.joinedCount(memberCount)}</Text>
+              )}
+            </Row>
+          </View>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>{Strings.createPlan.capacityLabel}</Text>
-          <View style={styles.stepper}>
-            <StepButton
-              icon={{ ios: 'minus', android: 'remove' }}
-              disabled={capacity <= minCapacity}
-              onPress={() => set('capacity', Math.max(minCapacity, capacity - 1))}
-            />
-            <Text style={styles.stepperValue}>{Strings.createPlan.capacityValue(capacity)}</Text>
-            <StepButton
-              icon={{ ios: 'plus', android: 'add' }}
-              disabled={capacity >= CAPACITY_MAX}
-              onPress={() => set('capacity', Math.min(CAPACITY_MAX, capacity + 1))}
+          <View style={styles.section}>
+            <Text style={styles.label}>{Strings.createPlan.categoryLabel}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.bleed}
+              contentContainerStyle={styles.chips}>
+              {categories.map((item) => {
+                const active = item === category;
+                return (
+                  <PressableScale
+                    key={item}
+                    // Đang chọn: nền đặc màu nhấn của phông, giống hàng chip ở Khám phá.
+                    style={[styles.chip, active && { backgroundColor: theme.tint, borderColor: theme.tint }]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => set('category', item)}>
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{Strings.categories[item]}</Text>
+                  </PressableScale>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <View style={[styles.card, styles.descriptionCard]}>
+            <Text style={styles.label}>{Strings.createPlan.descriptionLabel}</Text>
+            <TextInput
+              style={[styles.input, styles.description]}
+              value={description}
+              onChangeText={(text) => set('description', text)}
+              placeholder={Strings.createPlan.descriptionPlaceholder}
+              placeholderTextColor={OnPhoto.placeholder}
+              accessibilityLabel={Strings.createPlan.descriptionLabel}
+              maxLength={DESCRIPTION_MAX}
+              autoCapitalize="sentences"
+              multiline
+              scrollEnabled={false}
             />
           </View>
-          {isEdit && memberCount > 0 && <Text style={styles.hint}>{Strings.editPlan.capacityMin(memberCount)}</Text>}
+
+          {missing.length > 0 && <Text style={styles.note}>{Strings.createPlan.missing(missing.join(', '))}</Text>}
+          {isEdit && memberCount > 0 && <Text style={styles.note}>{Strings.editPlan.notifyMembers}</Text>}
+          {isEdit && <Text style={styles.note}>{Strings.editPlan.kindLocked}</Text>}
         </View>
-
-        {isEdit && memberCount > 0 && <Text style={styles.notice}>{Strings.editPlan.notifyMembers}</Text>}
-        {photos.hasFailed && <Text style={styles.submitError}>{Strings.createPlan.photosFailed}</Text>}
-        {submitError != null && <Text style={styles.submitError}>{getErrorMessage(submitError)}</Text>}
-
-        <PrimaryButton
-          label={submitLabel}
-          onPress={handleSubmit}
-          disabled={(showErrors && !isValid) || photos.isUploading || photos.hasFailed || (isEdit && !dirty)}
-          loading={submitting}
-        />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 type SymbolName = SymbolViewProps['name'];
 
-function KindOption(props: {
-  selected: boolean;
-  /** Khi sửa: chỉ hiển thị, không bấm được. */
-  locked?: boolean;
+type RowProps = {
   icon: SymbolName;
-  title: string;
-  hint: string;
-  onPress: () => void;
-}) {
-  const { selected, locked = false, icon, title, hint, onPress } = props;
+  label: string;
+  /** Vạch ngăn với hàng phía trên. */
+  divider?: boolean;
+  trailing?: ReactNode;
+  children: ReactNode;
+};
+
+/** Một hàng trong thẻ thông tin: biểu tượng, nhãn nhỏ, nội dung nhập bên dưới nhãn. */
+function Row({ icon, label, divider = false, trailing, children }: RowProps) {
   return (
-    <PressableScale
-      style={[styles.kindCard, selected && styles.kindCardActive]}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: locked }}
-      disabled={locked}
-      onPress={onPress}>
-      <SymbolView
-        name={icon}
-        tintColor={selected ? Colors.onCream : Colors.textSecondary}
-        size={20}
-      />
-      <Text style={[styles.kindTitle, selected && styles.kindTitleActive]}>{title}</Text>
-      <Text style={[styles.kindHint, selected && styles.kindHintActive]}>{hint}</Text>
-    </PressableScale>
+    <View style={styles.row}>
+      <View style={styles.rowIcon}>
+        <SymbolView name={icon} tintColor={OnPhoto.textSecondary} size={18} />
+      </View>
+      <View style={[styles.rowMain, divider && styles.rowDivider]}>
+        <View style={styles.rowContent}>
+          <Text style={styles.label}>{label}</Text>
+          {children}
+        </View>
+        {trailing}
+      </View>
+    </View>
   );
 }
 
+type StepButtonProps = { icon: SymbolName; label: string; disabled: boolean; onPress: () => void };
 
-function StepButton({ icon, disabled, onPress }: { icon: SymbolName; disabled: boolean; onPress: () => void }) {
+function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
   return (
-    <PressableScale style={[styles.stepButton, disabled && styles.stepButtonDisabled]} disabled={disabled} onPress={onPress}>
-      <SymbolView name={icon} tintColor={Colors.text} size={18} />
+    <PressableScale
+      style={[styles.stepButton, disabled && styles.stepButtonDisabled]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}>
+      <SymbolView name={icon} tintColor={Colors.text} size={16} />
     </PressableScale>
   );
 }
@@ -358,119 +389,136 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  content: {
-    padding: Spacing.xl,
-    gap: Spacing.xl,
+  scroll: {
+    flex: 1,
   },
-  hint: {
-    color: Colors.textMuted,
-    fontSize: FontSize.meta,
-    lineHeight: 17,
+  // Cùng lề và nhịp với trang chi tiết để hai trang nhìn như một tấm thiệp.
+  body: {
+    paddingHorizontal: Spacing.lg,
+    gap: Spacing.md,
   },
-  notice: {
-    color: Colors.textSecondary,
-    fontSize: FontSize.label,
-    lineHeight: 18,
-    textAlign: 'center',
+  bleed: {
+    marginHorizontal: -Spacing.lg,
   },
-  section: {
-    gap: Spacing.sm,
+  card: {
+    backgroundColor: OnPhoto.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: OnPhoto.border,
+    paddingHorizontal: Spacing.lg,
+  },
+  descriptionCard: {
+    paddingVertical: Spacing.lg,
+    gap: Spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+  },
+  rowIcon: {
+    width: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
+  },
+  rowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.borderStrong,
+  },
+  rowContent: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: Spacing.xs,
   },
   label: {
-    ...Typography.eyebrow,
-  },
-  kindRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  kindCard: {
-    flex: 1,
-    gap: Spacing.xs + 2,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.lg,
-    padding: Spacing.lg,
-  },
-  kindCardActive: {
-    backgroundColor: Colors.cream,
-    borderColor: Colors.cream,
-  },
-  kindTitle: {
-    color: Colors.text,
-    fontSize: FontSize.button,
-    fontWeight: '800',
-  },
-  kindTitleActive: {
-    color: Colors.onCream,
-  },
-  kindHint: {
-    color: Colors.textMuted,
-    fontSize: FontSize.meta,
-    lineHeight: 16,
-  },
-  kindHintActive: {
-    color: Colors.onCream,
-    opacity: 0.7,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  chip: {
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm + 2,
-  },
-  chipActive: {
-    backgroundColor: Colors.cream,
-    borderColor: Colors.cream,
-  },
-  chipText: {
-    color: Colors.textSecondary,
+    color: OnPhoto.textSecondary,
     fontSize: FontSize.label,
     fontWeight: '600',
   },
-  chipTextActive: {
-    color: Colors.onCream,
+  input: {
+    alignSelf: 'stretch',
+    color: Colors.text,
+    fontSize: FontSize.input,
+    fontWeight: '500',
+    minHeight: 28,
+    padding: 0,
+  },
+  description: {
+    minHeight: 72,
+    lineHeight: 24,
+    textAlignVertical: 'top',
+  },
+  value: {
+    color: Colors.text,
+    fontSize: FontSize.input,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   stepper: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.lg,
-    padding: Spacing.sm,
+    gap: Spacing.sm,
   },
   stepButton: {
     width: 44,
     height: 44,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.surfaceElevated,
+    backgroundColor: Colors.glass,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepButtonDisabled: {
     opacity: 0.35,
   },
-  stepperValue: {
+  section: {
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  chips: {
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+  },
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: OnPhoto.border,
+    backgroundColor: OnPhoto.surface,
+    paddingHorizontal: Spacing.lg,
+  },
+  chipText: {
     color: Colors.text,
-    fontSize: FontSize.headline,
-    fontWeight: '800',
+    fontSize: FontSize.bodyStrong,
+    fontWeight: '600',
   },
-  fieldError: {
-    color: StatusColors.danger.color,
-    fontSize: FontSize.meta,
+  chipTextActive: {
+    color: Colors.onAccent,
+    fontWeight: '700',
   },
-  submitError: {
+  note: {
+    color: OnPhoto.textSecondary,
+    fontSize: FontSize.label,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  error: {
     color: StatusColors.danger.color,
     fontSize: FontSize.label,
+    lineHeight: 18,
     textAlign: 'center',
+  },
+  rowHint: {
+    color: OnPhoto.textSecondary,
+    fontSize: FontSize.label,
+  },
+  rowError: {
+    color: StatusColors.danger.color,
+    fontSize: FontSize.label,
   },
 });

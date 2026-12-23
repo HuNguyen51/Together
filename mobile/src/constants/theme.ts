@@ -54,6 +54,8 @@ export const OnPhoto = {
   surfaceStrong: 'rgba(0, 0, 0, 0.5)',
   border: 'rgba(255, 255, 255, 0.10)',
   textSecondary: 'rgba(255, 255, 255, 0.78)',
+  /** Chữ gợi ý trong ô chưa nhập: mờ hẳn so với chữ đã nhập để không nhầm là đã điền. */
+  placeholder: 'rgba(255, 255, 255, 0.5)',
 } as const;
 
 /** Thang 4px. `xl` (24) là lề ngang của mọi màn hình. */
@@ -111,6 +113,10 @@ export const Gradients = {
   titleScrim: {
     colors: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0)'],
     locations: [0.45, 0.78, 1],
+  },
+  /** Đỉnh ảnh, sau tiêu đề và nút của header trong suốt. */
+  topScrim: {
+    colors: ['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)'],
   },
   /** Phủ lên nền ảnh mờ của trang chi tiết: tối vừa để giữ màu ảnh, đậm dần ở nửa dưới nơi có nhiều chữ. */
   backdropScrim: {
