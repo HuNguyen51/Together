@@ -100,7 +100,8 @@ Kịch bản demo 3 phút với 2 điện thoại:
 - [ ] Lọc theo khu vực / danh mục / loại, tìm theo từ khoá (F-12).
 - [x] Sửa / huỷ bài (F-14). API `PATCH /plans/:id`, `POST /plans/:id/cancel` ([03](03-api.md#sửa-plan--patch-apiplansid-f-14)), kết quả gọi thật ở `backend/docs/api-calls-sua-huy.md` (75/75 đạt, gồm thử duyệt người cuối và giảm số chỗ cùng lúc). App: M-10 Sửa (form chung với M-05), M-11 sheet xác nhận huỷ, M-04 hiện trạng thái đã huỷ. App mới kiểm bằng `tsc`, `eslint`, `expo export`; còn cần thử trên 2 máy: A sửa giờ → B thấy tin báo trong chat; A huỷ → B thấy "Đã huỷ" ở Buổi của tôi và không gửi tin được.
 - [ ] Rút yêu cầu, rời khỏi buổi (F-22).
-- [ ] Sửa hồ sơ, ảnh đại diện bằng URL (F-04).
+- [x] Sửa hồ sơ: tên, giới thiệu, ảnh đại diện (F-04). API `PATCH /me` ([03](03-api.md#sửa-hồ-sơ--patch-apime--f-04)), kết quả gọi thật ở `backend/docs/api-calls-sua-ho-so.md`. App: M-13, mở từ Tài khoản. Đã thử tay trên giả lập iPhone 17 (iOS 26.5); chưa thử Android.
+- [x] Yêu cầu chờ duyệt của mọi buổi ở một chỗ (F-24). API `GET /me/join-requests` ([03](03-api.md#mọi-yêu-cầu-đang-chờ-của-tôi--get-apimejoin-requests-)), kết quả gọi thật ở `backend/docs/api-calls-yeu-cau-cho-duyet.md` (14/14 đạt). App: dòng nhắc và số trên tab ở M-06, màn M-14. Đã thử tay trên giả lập iPhone 17 Pro (iOS 26.5); chưa thử Android. Chưa có thông báo đẩy.
 - [ ] Danh sách chat (F-31).
 - [ ] Trạng thái tải / rỗng / lỗi cho mọi màn ([04 §3](04-screens.md#3-trạng-thái-màn-hình-cần-có)).
 

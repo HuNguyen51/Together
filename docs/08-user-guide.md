@@ -18,6 +18,17 @@ Chạm vào vùng trống của trang để mở chi tiết (không có nút "Xe
 
 ## 1. Buổi của tôi (M-06)
 
+### Yêu cầu chờ duyệt
+
+- Khi có người xin vào buổi bạn tạo, đầu trang hiện dòng **"3 yêu cầu chờ duyệt"** và biểu tượng tab có số. Không có ai chờ thì cả hai đều ẩn.
+- Chạm dòng đó để mở **Yêu cầu tham gia** của mọi buổi. Mỗi thẻ là một buổi, bên dưới là những người xin vào buổi đó kèm lời nhắn.
+- **Duyệt** xử lý ngay; **Từ chối** hỏi lại trước. Xong thì người đó biến khỏi danh sách.
+- Buổi đã đủ người thì không duyệt thêm được, vẫn từ chối được. Buổi đã huỷ hoặc đã qua giờ không hiện ở đây.
+- Chạm tên buổi trên thẻ để mở trang chi tiết.
+- Khi app đang mở, số này tự cập nhật mỗi phút. Chưa có thông báo khi app đóng.
+
+Nhóm **Chờ duyệt** ở thanh phân đoạn là chuyện khác: các buổi **bạn** xin vào và đang đợi chủ buổi.
+
 ### Đọc một thẻ buổi
 
 | Vị trí | Hiển thị | Ý nghĩa |
@@ -84,9 +95,15 @@ Mở bằng cách bấm ảnh đại diện ở trang Hồ sơ. Nút quay lại 
 
 | Mục | Hành động |
 |---|---|
-| Ảnh đại diện (nút +) | Đổi ảnh đại diện — **sắp có** |
-| Nút bút chì cạnh tên | Sửa hồ sơ — **sắp có** |
+| Ảnh đại diện (nút +) | Mở **Sửa hồ sơ** |
+| Nút bút chì cạnh tên | Mở **Sửa hồ sơ** |
 | **Cài đặt** | Bấm để thu gọn / mở. Gồm Tài khoản, Chủ đề, Hiển thị, Thông báo, Quyền riêng tư |
 | Cài đặt → Chủ đề | Quay về trang Hồ sơ để chọn phông nền |
 | Các mục cài đặt khác | **Sắp có** |
 | **Đăng xuất** (chữ đỏ) | Hỏi lại "Đăng xuất khỏi Together?", đồng ý thì về màn đăng nhập |
+
+### Sửa hồ sơ
+
+- Chạm ảnh để chọn ảnh từ thư viện rồi cắt vuông; **Xoá ảnh** để quay về chữ cái đầu của tên.
+- Sửa **Tên hiển thị** (tối đa 50 ký tự) và **Giới thiệu** (tối đa 300 ký tự, để trống cũng được). @username là tên đăng nhập, không đổi được.
+- Bấm **Lưu** ở góc trên bên phải. Đóng khi chưa lưu thì app hỏi lại.

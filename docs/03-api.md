@@ -37,7 +37,7 @@ Cột **Bước** chỉ bước trong [06 — Lộ trình](06-roadmap.md) làm e
 | 2 | `POST` | `/api/auth/register` | | Đăng ký |
 | 2 | `POST` | `/api/auth/login` | | Đăng nhập |
 | 2 | `GET` | `/api/me` | 🔒 | Thông tin của tôi |
-| 6 | `PATCH` | `/api/me` | 🔒 | Sửa hồ sơ |
+| 6 ✅ | `PATCH` | `/api/me` | 🔒 | Sửa hồ sơ: tên, giới thiệu, ảnh đại diện (F-04) |
 | 3 | `GET` | `/api/plans` | 🔒 | Danh sách plan đang mở |
 | 3 | `POST` | `/api/plans` | 🔒 | Tạo plan |
 | 3 | `GET` | `/api/plans/:id` | 🔒 | Chi tiết plan |
@@ -46,6 +46,7 @@ Cột **Bước** chỉ bước trong [06 — Lộ trình](06-roadmap.md) làm e
 | 6 ✅ | `PATCH` | `/api/plans/:id` | 🔒 | Host sửa plan (F-14) |
 | 6 ✅ | `POST` | `/api/plans/:id/cancel` | 🔒 | Host huỷ plan (F-14) |
 | 4 | `GET` | `/api/me/plans` | 🔒 | Buổi của tôi (đã tạo + đã tham gia + đang chờ). Query `time=upcoming\|past` (không bắt buộc) |
+| 6 ✅ | `GET` | `/api/me/join-requests` | 🔒 | Mọi yêu cầu đang chờ trên các plan tôi tạo, gom theo plan (F-24) |
 | 4 | `POST` | `/api/plans/:id/join-requests` | 🔒 | Gửi yêu cầu tham gia |
 | 4 | `GET` | `/api/plans/:id/join-requests` | 🔒 | Host xem yêu cầu |
 | 4 | `POST` | `/api/join-requests/:id/approve` | 🔒 | Host duyệt |
@@ -77,7 +78,7 @@ Cột **Bước** chỉ bước trong [06 — Lộ trình](06-roadmap.md) làm e
 // 200 — cùng dạng `user` trong response đăng ký / đăng nhập
 { "id": "…", "username": "an", "displayName": "An Nguyễn",
   "bio": "Mê cà phê và đi bộ buổi tối.",   // string | null, ≤ 300 ký tự
-  "avatarUrl": null }                       // string | null
+  "avatarUrl": null }                       // string | null, URL đầy đủ, đưa thẳng vào component ảnh
 ```
 Lỗi: `401 UNAUTHORIZED` (thiếu token, token sai, hoặc user đã bị xoá).
 
@@ -87,9 +88,41 @@ Lỗi: `401 UNAUTHORIZED` (thiếu token, token sai, hoặc user đã bị xoá)
 | Avatar, tên, `@username`, giới thiệu | `GET /api/me` |
 | Số buổi đã tạo · đã tham gia · đang chờ | Độ dài `hosting`, `joined`, `pending` của `GET /api/me/plans` (không cần endpoint đếm riêng) |
 | Ảnh cá nhân | Chưa có trong demo, app hiện "Chưa thêm ảnh" |
-| Nút Chỉnh sửa hồ sơ | Sẽ gọi `PATCH /api/me` (bước 6); hiện chỉ là lối vào |
+| Sửa hồ sơ (M-13, mở từ M-12) | [`PATCH /api/me`](#sửa-hồ-sơ--patch-apime--f-04) |
 
 Kết quả gọi thật: `backend/docs/api-calls-ho-so.md`.
+
+### Sửa hồ sơ — `PATCH /api/me` 🔒 (F-04)
+Sửa hồ sơ của **chính người đang đăng nhập**. Gửi **trường nào thì sửa trường đó**; trường vắng mặt hoặc `null` giữ nguyên.
+
+| Trường | Kiểu | Quy tắc |
+|---|---|---|
+| `displayName` | `string` | 1–50 ký tự sau khi cắt khoảng trắng hai đầu. Không xoá được |
+| `bio` | `string` | ≤ 300 ký tự sau khi cắt khoảng trắng. `""` = xoá (về `null`) |
+| `avatarKey` | `string` | `key` nhận từ [`POST /api/plan-images`](#upload--post-apiplan-images-), phải do **chính người này** upload và file còn tồn tại. `""` = xoá ảnh. Không nhận URL |
+
+`username` không sửa được (gửi lên bị bỏ qua). Độ dài tính theo ký tự Unicode, không theo byte.
+
+```json
+// request — đổi tên + ảnh, giữ nguyên giới thiệu
+{ "displayName": "An Nguyễn", "avatarKey": "plans/<userId>/<uuid>.jpg" }
+// 200 → hồ sơ sau khi sửa (cùng dạng GET /api/me)
+{ "id": "…", "username": "an", "displayName": "An Nguyễn",
+  "bio": "Mê cà phê và đi bộ buổi tối.",
+  "avatarUrl": "http://192.168.1.10:3000/uploads/plans/<userId>/<uuid>.jpg" }
+```
+
+- Đổi ảnh đại diện gồm 2 lần gọi: `POST /api/plan-images` (lấy `key`) rồi `PATCH /api/me` với `avatarKey`. App cắt vuông và thu nhỏ còn 640px trước khi gửi.
+- Một trường sai thì **không trường nào được lưu**.
+- Tên và ảnh mới hiện ở mọi nơi trả thông tin người dùng (`host`, `members`, `user` của yêu cầu, `sender` của tin nhắn) từ lần gọi kế tiếp. Mọi `avatarUrl` là URL đầy đủ, ghép theo quy tắc ở [URL ảnh](#url-ảnh).
+- Ảnh cũ không bị xoá file (dọn ảnh thừa để sau demo).
+
+| Lỗi | Khi nào |
+|---|---|
+| `400 VALIDATION_ERROR` | Tên trống hoặc quá dài, giới thiệu quá dài, `avatarKey` không phải ảnh của mình / không có file, JSON hỏng |
+| `401 UNAUTHORIZED` | Thiếu token, token sai, hoặc user đã bị xoá |
+
+Kết quả gọi thật: `backend/docs/api-calls-sua-ho-so.md`.
 
 ### Danh sách plan — `GET /api/plans`
 Query (đều không bắt buộc): `kind`, `area`, `category`, `q` (từ khoá trong tiêu đề, `ILIKE`), `limit`, `cursor`.
@@ -218,6 +251,21 @@ Chỉ host (người khác → `403`). Trả yêu cầu `PENDING`, cũ nhất tr
 { "items": [ { "id": "…", "status": "PENDING", "message": "…", "createdAt": "…",
                "user": { "id": "…", "displayName": "Bình", "avatarUrl": null } } ] }
 ```
+
+### Mọi yêu cầu đang chờ của tôi — `GET /api/me/join-requests` 🔒
+Yêu cầu `PENDING` trên **mọi plan tôi tạo**, gom theo plan (M-14, F-24). Duyệt / từ chối dùng hai endpoint bên dưới.
+```json
+{ "total": 3,                       // tổng số yêu cầu của mọi nhóm, dùng cho dòng nhắc và số trên tab
+  "items": [
+    { "plan": { "id": "…", "title": "Cà phê tối thứ 7", "startAt": "…", "memberCount": 1, "capacity": 3 },   // đủ trường như phần tử của GET /plans
+      "requests": [ /* cùng dạng phần tử của GET /plans/:id/join-requests, cũ nhất trước */ ] }
+  ] }
+```
+- Chỉ có plan đang có người chờ. Bỏ plan đã huỷ hoặc đã qua giờ (không duyệt được nữa); plan `FULL` vẫn có để host từ chối.
+- Thứ tự plan như `time=upcoming` của Buổi của tôi: giờ gần nhất trước, plan không có giờ xếp sau.
+- Không ai chờ → `{ "total": 0, "items": [] }`. Lỗi: `401 UNAUTHORIZED`.
+
+Kết quả gọi thật: `backend/docs/api-calls-yeu-cau-cho-duyet.md`.
 
 ### Duyệt — `POST /api/join-requests/:id/approve`
 Trong **một transaction**:

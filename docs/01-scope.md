@@ -37,7 +37,7 @@ Hai loại dùng **chung một bảng, chung một luồng tham gia và chat**. 
 | F-01 | Đăng ký bằng username + mật khẩu + tên hiển thị | M |
 | F-02 | Đăng nhập, giữ đăng nhập khi mở lại app | M |
 | F-03 | Đăng xuất | M |
-| F-04 | Xem / sửa hồ sơ: tên hiển thị, giới thiệu ngắn, ảnh đại diện bằng URL | S |
+| F-04 | Xem / sửa hồ sơ: tên hiển thị, giới thiệu ngắn, ảnh đại diện chọn từ thư viện ảnh | S |
 
 ### Bài đăng
 | ID | Tính năng | Mức |
@@ -57,6 +57,7 @@ Hai loại dùng **chung một bảng, chung một luồng tham gia và chat**. 
 | F-21 | Host xem danh sách yêu cầu, duyệt hoặc từ chối | M |
 | F-22 | Người gửi rút yêu cầu; thành viên rời khỏi `Plan` | S |
 | F-23 | Khi đủ người, `Plan` tự chuyển `FULL` và không nhận thêm yêu cầu | M |
+| F-24 | Host xem yêu cầu của **mọi** `Plan` mình tạo ở một chỗ, thấy ai xin vào buổi nào, duyệt / từ chối tại chỗ | S ✅ |
 
 ### Nhắn tin
 | ID | Tính năng | Mức |

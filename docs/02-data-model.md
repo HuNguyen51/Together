@@ -72,7 +72,7 @@ erDiagram
 | `password_hash` | `text` | `NOT NULL` | Băm bằng bcrypt hoặc argon2. Đây là mức bảo mật tối thiểu duy nhất giữ lại, vì không tốn công |
 | `display_name` | `text` | `NOT NULL`, 1–50 ký tự | |
 | `bio` | `text` | null được, ≤ 300 ký tự | |
-| `avatar_url` | `text` | null được | URL ảnh bất kỳ |
+| `avatar_url` | `text` | null được | Key ảnh trong kho (`plans/<userId>/<uuid>.jpg`) khi người dùng tự đặt; dữ liệu mẫu có thể là URL đầy đủ. API luôn trả URL đầy đủ |
 | `created_at` | `timestamptz` | mặc định `now()` | |
 
 ### `plans`

@@ -110,6 +110,8 @@ mobile/
     │   ├── (tabs)/my-plans.tsx         # M-06
     │   ├── (tabs)/profile.tsx          # M-09
     │   ├── (tabs)/create.tsx           # route giữ chỗ (tab ẩn), tới đây thì về Khám phá
+    │   ├── account.tsx                 # M-12
+    │   ├── edit-profile.tsx            # M-13
     │   ├── plans/new.tsx               # M-05
     │   ├── plans/[id]/index.tsx        # M-04
     │   ├── plans/[id]/join.tsx         # sheet nhập lời nhắn khi xin tham gia
