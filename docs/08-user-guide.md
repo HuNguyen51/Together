@@ -55,7 +55,12 @@ Thẻ không còn nút chat tròn riêng.
 
 - Ảnh bìa tràn viền ở đầu trang (ảnh có thể bị cắt bớt cho vừa khung), chân ảnh tan dần vào nền. Buổi có nhiều ảnh: vuốt trái/phải, chấm bên dưới tiêu đề cho biết đang ở ảnh nào.
 - **Chạm vào ảnh** để mở trình xem toàn màn hình: ảnh hiện **trọn tỉ lệ gốc** trên nền đen, vuốt trái/phải giữa các ảnh, góc phải có bộ đếm (vd. 2/5), nút ✕ góc trái để đóng.
-- Trang này không dùng phông nền của người dùng (ảnh là chính); chỉ nút chính mang màu nhấn của phông.
+- **Nền cả trang hoà theo ảnh đang xem**; vuốt sang ảnh khác thì nền chuyển dần sang màu của ảnh đó. Buổi không có ảnh dùng màu của danh mục.
+- **Dòng dưới tiêu đề** là trạng thái của bạn: vàng = đang chờ duyệt, xanh dương = đã tham gia, xám = buổi đã đóng. Khách thấy nút Xin tham gia, chủ buổi thấy nút Xem yêu cầu.
+- **Thẻ lời rủ**: chủ buổi và mô tả. Mô tả dài thì chạm **Xem thêm**.
+- **Thẻ thành viên**: số người, số chỗ còn, tên từng người; vòng nét đứt là chỗ còn trống.
+- **Nút ba chấm** ở góc trên bên phải mở menu: Vào chat, Chia sẻ; chủ buổi có thêm Sửa buổi và Huỷ buổi này. Menu chỉ hiện việc bạn làm được.
+- Trang này không dùng phông nền của người dùng; chỉ nút chính mang màu nhấn của phông.
 
 ## 2. Hồ sơ (M-09)
 

@@ -54,13 +54,14 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Chữ chính / phụ / mờ | `text` / `textSecondary` / `textMuted` |
 | Hành động chính | `accent` + `onAccent` |
 | Đang chọn, tint thanh tab | `cream` + `onCream` |
-| Đang mở / còn chỗ / đã đủ | `live` + `liveContainer` |
-| Nguy hiểm (đăng xuất, xoá) | `danger` |
+| Trạng thái (còn chỗ, chờ duyệt, đã tham gia, đã đóng, lỗi / nguy hiểm) | `StatusColors.<trạng thái>` (xem dưới) |
 
 - **Chữ trên ảnh luôn `Colors.text` (trắng).** Phân cấp bằng cỡ, weight, opacity (0.85), không dùng `textSecondary` trên ảnh.
 - **Buổi không có ảnh** dùng bìa `planCover(category)`; trong thẻ thì hiện chữ cái đầu của danh mục trên bìa.
 - **Trạng thái đã đóng** (đã huỷ, đã qua giờ): làm mờ cả thẻ `opacity: 0.55`, không đổi màu.
-- Badge trạng thái: mặc định `surfaceElevated` / `textSecondary`; "đã đủ" dùng `liveContainer` / `live`.
+- **Màu trạng thái chỉ lấy từ `StatusColors`** trong `theme.ts`, không viết mã màu ở nơi khác. Mỗi trạng thái có `color`, `container`, `border`: `open` (xanh lá: còn chỗ), `pending` (vàng: chờ duyệt), `joined` (xanh dương: đã được nhận), `closed` (xám: đã đủ, đã qua, đã huỷ), `danger` (đỏ: lỗi, huỷ, xoá). Xanh lá **không** dùng cho "đang chờ".
+- **Nền hoà theo ảnh** (trang chi tiết): `PhotoBackdrop`; thẻ và chữ phụ trên nền này dùng token `OnPhoto`, không dùng `surface` / `textSecondary`.
+- Báo trạng thái trên trang chi tiết dùng `StatusPill` với `tone`; việc phụ (chat, chia sẻ, sửa, huỷ) gom vào `HeaderMenu`. Mỗi trạng thái chỉ nói một lần trên màn, không vẽ thành nút bị khoá.
 
 ## 5. Chữ
 
@@ -76,10 +77,10 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Meta trên ảnh | `bodyStrong` 14 / 600 + bóng chữ, 1 dòng |
 | Meta trong thẻ | `label` 13, `textSecondary`, 1 dòng |
 | Nhãn chip | 14 / 700 (chip đặc) · 13 / 600 (chip kính) |
-| Eyebrow | `Typography.eyebrow` (10 / 700 / +1.6, IN HOA); trong pill kính đổi màu sang `text` |
+| Eyebrow | `Typography.eyebrow` (11 / 700 / +1.2, IN HOA); trong pill kính đổi màu sang `text` |
 
 - Tiêu đề luôn weight `'800'`, letter-spacing âm (khoảng −3% cỡ chữ).
-- **Chữ trên ảnh**: bóng chữ `textShadowColor: 'rgba(0,0,0,0.45)'`, offset `{0, 1}`, radius 6, *và* nằm trên scrim. Bóng chữ không thay được scrim.
+- **Chữ trên ảnh**: bóng chữ `textShadowColor: 'rgba(0,0,0,0.45)'`, offset `{0, 1}`, radius 6, *và* nằm trên scrim. Bóng chữ không thay được scrim. Ngoại lệ: tiêu đề trang chi tiết không cần bóng chữ vì chân ảnh tan dần vào nền và đã có `Gradients.titleScrim`.
 - Luôn đặt `numberOfLines` cho tiêu đề và meta.
 
 ## 6. Khoảng cách và bo góc
@@ -97,11 +98,14 @@ Lớp từ dưới lên: **nền** (background / bìa danh mục / phông) → *
 | Nút chính gọn trên ảnh | Theo CTA trong `PlanFeedItem` | Ôm nội dung, pill lime, chữ 14/800, chevron phải |
 | Chip trong danh sách | `FilterChip` | Có thể kèm `count`. Nhóm chọn-một và nhóm bật/tắt dùng cùng hình thức |
 | Chip trên ảnh | `GlassSurface interactive` trong `GlassContainer` | Đang chọn: `View` nền `cream` |
-| Pill thông tin trên ảnh | `GlassSurface` (không interactive) | `[chấm live] NHÃN │ DANH MỤC`, eyebrow trắng |
+| Pill thông tin trên ảnh | `PlanKindPill` | `[chấm còn chỗ] NHÃN │ DANH MỤC`, eyebrow trắng |
 | Nút tròn kính | `GlassSurface interactive` | 52 trong cụm hành động (icon 24, nhãn 12/700 bên dưới); 44 cho nút nổi đơn |
 | Nút tròn đặc trong thẻ | Theo nút chat trong `PlanRow` | 40–42, `surfaceElevated` + viền `borderStrong`, `hitSlop` 8 |
 | Thẻ buổi | `PlanRow` | `surface`, bo `lg`, thumbnail 116×96 bo `md`, tiêu đề 2 dòng, nút chat hoặc chevron |
 | Ô tìm kiếm | `KeywordSearchField` | Pill cao ≥ 54, nền `surface`. Không dùng kính |
+| Nhãn trạng thái | `StatusPill` | `tone` lấy màu từ `StatusColors`, nhỏ, căn giữa, chỉ để đọc |
+| Menu ba chấm trên header | `HeaderMenu` | Menu native; việc phá huỷ đặt cuối, `destructive` |
+| Thẻ thành viên | `PlanMembersCard` | Số người · số chỗ, avatar + tên, ghế trống viền đứt |
 | Avatar | `Avatar` | Avatar "nhân vật chính" có vòng viền trắng (2–3pt); hành động phụ là badge tròn 26 màu `theme.tint` |
 | Trạng thái tải / lỗi / rỗng | `LoadingView`, `ErrorView`, `EmptyView` | Bắt buộc với mọi màn có dữ liệu |
 

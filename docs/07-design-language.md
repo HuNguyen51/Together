@@ -52,11 +52,22 @@ Toàn bộ lấy từ `Colors` trong `theme.ts`. Không có chế độ sáng.
 | Viền mảnh | `border` | trắng 8% | Viền thẻ, ô tìm kiếm |
 | Viền rõ | `borderStrong` | trắng 16% | Viền chip, nút tròn đặc, fallback kính, vạch chia trong pill |
 | Kính phẳng (fallback) | `glass` | trắng 12% | Nền `GlassSurface` khi không có Liquid Glass |
-| Chữ chính / phụ / mờ | `text` / `textSecondary` / `textMuted` | `#FFF` / `#9AA1AA` / `#666D76` | Tiêu đề / meta / eyebrow, số đếm, icon phụ |
+| Chữ chính / phụ / mờ | `text` / `textSecondary` / `textMuted` | `#FFF` / `#9AA1AA` / `#828A94` | Tiêu đề / meta / eyebrow, số đếm, icon phụ |
 | **Hành động chính** | `accent` + `onAccent` | lime `#C8F14E` / `#0A0F02` | Chỉ nút chính: CTA feed, `PrimaryButton` |
 | **Đang chọn** | `cream` + `onCream` | `#EFE6D4` / `#16130E` | Chip đang chọn, màu tint của tab bar |
-| Đang mở / còn chỗ | `live` + `liveContainer` | `#3DDC84` / xanh 14% | Chấm "đang mở" trong pill, badge "Đã đủ" |
-| Nguy hiểm | `danger` | `#FF6B6B` | Đăng xuất, xoá |
+| Trạng thái | `StatusColors` | xem bảng dưới | Mọi chỗ báo trạng thái |
+
+**Bộ màu trạng thái (`StatusColors`)**, nguồn duy nhất, mỗi trạng thái có `color` / `container` (nền nhạt) / `border`:
+
+| Trạng thái | Màu | Dùng cho |
+|---|---|---|
+| `open` | xanh lá `#3DDC84` | Còn chỗ: chấm trong pill, "còn 2 chỗ", số người trong `PlanRow` |
+| `pending` | vàng `#FFC45C` | Đang chờ duyệt |
+| `joined` | xanh dương `#6CB6FF` | Đã được nhận vào buổi |
+| `closed` | xám `#9AA1AA` | Đã đủ, đã diễn ra, đã huỷ |
+| `danger` | đỏ `#FF6B6B` | Lỗi, huỷ buổi, đăng xuất, xoá |
+
+`textMuted` đạt tương phản ≥ 4,5:1 trên `background`, `surface` và `surfaceElevated`, nên dùng được cho chữ nhỏ.
 
 ### Quy tắc màu
 
@@ -83,14 +94,14 @@ Cỡ chữ lấy từ `FontSize`. Font hệ thống (SF Pro / Roboto).
 | Meta trên ảnh | 14 / 600 + bóng chữ | Giờ, địa chỉ trên feed |
 | Meta trong thẻ | 13 / 400 `textSecondary` | Giờ · khu vực trong `PlanRow` |
 | Nhãn chip | 14 / 700 (chip đặc), 13 / 600 (chip kính) | |
-| **Eyebrow** | 10 / 700 / +1.6, IN HOA | Trên tiêu đề màn, trong pill kính, nhãn thẻ số liệu |
+| **Eyebrow** | 11 / 700 / +1.2, IN HOA | Trên tiêu đề màn, trong pill kính, nhãn thẻ số liệu |
 | Nhãn nút tròn | 12 / 700 | Dưới nút trong cụm phải của feed |
 
 ### Quy tắc chữ
 
 - **Tiêu đề luôn weight 800 và letter-spacing âm**, càng to càng âm nhiều (khoảng −3% cỡ chữ).
 - **Eyebrow đi cùng tiêu đề** ở màn danh sách (`Typography.eyebrow`). Trong pill kính, eyebrow đổi sang màu trắng.
-- **Chữ trên ảnh**: thêm `textShadow` (đen 45%, offset y 1, radius 6) *và* nằm trên scrim. Bóng chữ không thay scrim.
+- **Chữ trên ảnh**: thêm `textShadow` (đen 45%, offset y 1, radius 6) *và* nằm trên scrim. Bóng chữ không thay scrim. Ngoại lệ: tiêu đề trang chi tiết không có bóng chữ vì chân ảnh tan dần vào nền và đã có `Gradients.titleScrim`.
 - **Giới hạn dòng rõ ràng**: tiêu đề feed 4 dòng, tiêu đề thẻ 2 dòng, meta 1 dòng.
 
 ---
@@ -148,7 +159,7 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - Chip trên ảnh cuộn ngang một hàng; chip trong danh sách xuống dòng (`flexWrap`).
 
 ### 7.3 Pill thông tin trên ảnh
-`GlassSurface` không interactive, padding 12×8: `[chấm live] NHÃN │ DANH MỤC`, chữ eyebrow trắng, vạch chia 1×12 `borderStrong`. Chỉ để đọc, không bấm.
+`PlanKindPill` (`GlassSurface` không interactive), padding 12×8: `[chấm còn chỗ] NHÃN │ DANH MỤC`, chữ eyebrow trắng, vạch chia 1×12 `borderStrong`. Chỉ để đọc, không bấm.
 
 ### 7.4 Nút tròn kính
 - **Cụm hành động bên phải feed**: tròn 52, icon 24 semibold, nhãn 12/700 bên dưới, gom trong `GlassContainer` (khoảng cách 16). Phần tử đầu là avatar chủ buổi trong vòng viền trắng 2pt.
@@ -161,7 +172,10 @@ Thang 4px trong `Spacing`: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 ### 7.6 Thẻ
 - **Thẻ buổi (`PlanRow`)**: `surface`, viền `border`, bo 26, padding 12 (phải 16). Trái: thumbnail **116×96** (gần 4:3) bo 18. Giữa: tiêu đề 2 dòng, meta, số người + badge trạng thái. Phải: nút chat hoặc chevron `textMuted`. Bấm cả thẻ co 0.97.
 - **Thẻ trên phông** (Hồ sơ, Tài khoản): nền `theme.surface`, viền `theme.border`, bo 26 (thẻ số liệu bo 18).
-- **Badge trạng thái**: pill nhỏ padding 8×2, chữ 11/700. Mặc định `surfaceElevated`/`textSecondary`; "Đã đủ" dùng `liveContainer`/`live`.
+- **Badge trạng thái**: pill nhỏ padding 8×2, chữ 11/700. Mặc định `surfaceElevated`/`textSecondary`; trạng thái có nghĩa riêng lấy màu từ `StatusColors`.
+- **Trang chi tiết (thiệp mời)**: nền `PhotoBackdrop` (ảnh đang xem làm mờ mạnh + `Gradients.backdropScrim`, đổi ảnh thì chuyển mờ 500ms), thẻ trên nền này dùng token `OnPhoto` (đen 34%, viền trắng 10%, chữ phụ trắng 78%), nội dung căn giữa, lề 16, cách nhau 12.
+- **Menu header (`HeaderMenu`)**: nút ba chấm mở menu native, gom các việc phụ để màn chỉ còn tối đa một nút.
+- **Nhãn trạng thái (`StatusPill`)**: pill nhỏ ôm nội dung, căn giữa, nền `OnPhoto.surfaceStrong`, biểu tượng 14 + chữ 13/700 màu `StatusColors.*.color`. Chỉ để đọc.
 
 ### 7.7 Ô tìm kiếm
 Pill cao tối thiểu 54, nền `surface`, viền `border`, kính lúp `textMuted` bên trái, chữ nhập 17/600. Là nội dung nên **không** dùng kính, không dùng thanh tìm kiếm native.
